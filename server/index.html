@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>意向客户总表 · 编辑器</title>
+<style>
+  :root{
+    --blue:#18344b; --accent:#2563eb; --line:#e5e7eb; --bg:#f6f7f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:#1f2937;font-size:13px}
+  /* 顶栏 */
+  .topbar{background:var(--blue);color:#fff;padding:8px 16px;font-size:12px;display:flex;gap:18px;align-items:center}
+  .topbar a{color:#cfe0ee;text-decoration:none;padding:3px 10px;border-radius:4px}
+  .topbar a.active{background:#2d5f8a;color:#fff}
+  .topbar .spacer{flex:1}
+  .topbar input{padding:3px 8px;border-radius:4px;border:none;width:100px}
+  .toolbar{background:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .toolbar input[type=text],.toolbar select{padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none}
+  .toolbar input[type=text]{width:240px}
+  .toolbar input[type=text]:focus{border-color:var(--accent)}
+  /* 多选筛选 */
+  .ms{position:relative}
+  .ms-btn{padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;background:#fff;font-size:13px;cursor:pointer;min-width:140px;text-align:left;color:#1f2937}
+  .ms-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .ms-btn.active{border-color:var(--accent);color:var(--accent);background:#f5f9ff;font-weight:600}
+  .ms.open .ms-btn{border-color:var(--accent)}
+  .ms-panel{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);min-width:240px;max-height:330px;overflow:auto;padding:4px 0}
+  .ms.open .ms-panel{display:block}
+  .ms-actions{display:flex;gap:14px;padding:4px 12px 7px;border-bottom:1px solid var(--line);font-size:12px}
+  .ms-actions a{color:var(--accent);cursor:pointer}
+  .ms-item{display:flex;align-items:center;gap:7px;padding:5px 12px;font-size:13px;cursor:pointer;margin:0}
+  .ms-item:hover{background:#f3f7fd}
+  .ms-item input{margin:0;cursor:pointer}
+  .ms-val{flex:1;white-space:normal;line-height:1.35}
+  .ms-cnt{color:#6b7280;font-size:12px;background:#f3f4f6;border-radius:9px;padding:0 6px;flex:none}
+  button{padding:6px 14px;border:1px solid #d1d5db;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{opacity:.9;color:#fff}
+  button.danger{color:#dc2626}
+  button.danger:hover{border-color:#dc2626}
+  .count{color:#6b7280;margin-left:auto}
+  /* 表格 */
+  .wrap{overflow:auto;max-height:calc(100vh - 134px)}
+  table{border-collapse:separate;border-spacing:0;width:max-content}
+  th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 10px;white-space:pre-wrap;word-break:break-all;max-width:300px;min-width:0;vertical-align:top;height:66px}
+  td[data-col="客户使用情况"]{max-width:460px}
+  td[data-col="转化失败原因"]{max-width:170px}
+  .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:18px}
+  thead th{position:sticky;top:0;background:#eef4fb;color:#334155;z-index:2;font-weight:600;text-align:left;height:auto !important;padding:9px 10px}
+  td.name{min-width:200px;position:sticky;left:0;background:#f9fafb;font-weight:600;z-index:1}
+  thead th.name{position:sticky;left:0;z-index:3}
+  td.idcol{min-width:52px;color:#9ca3af;text-align:center}
+  td.edit:hover{cursor:default}
+  td.editing{box-shadow:inset 0 0 0 2px var(--accent);background:#fff}
+  td .del{visibility:hidden;color:#dc2626;cursor:pointer;font-weight:bold}
+  tr:hover td .del{visibility:visible}
+  /* 行操作列 */
+  th.actcol,td.actcol{position:sticky;right:0;background:#fff;text-align:center;white-space:nowrap;box-shadow:-4px 0 6px -4px rgba(0,0,0,.12);min-width:168px}
+  thead th.actcol{background:#eef4fb;z-index:3}
+  tr:hover td.actcol{background:#f9fafb}
+  button.mini{padding:2px 8px;font-size:12px;border-radius:4px;margin:0 2px}
+  button.mini:hover{background:#eff6ff}
+  button.mini.cp:hover{background:#f0fdf4;border-color:#16a34a;color:#16a34a}
+  button.mini.del-btn{color:#dc2626;border-color:#f3c4c4}
+  button.mini.del-btn:hover{background:#fef2f2;border-color:#dc2626;color:#dc2626}
+  tr.dirty td{background:#fefce8}
+  .num{text-align:right}
+  .ctr{text-align:center !important}
+  th.ctr{text-align:center}
+  /* 提示 */
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 18px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  #toast.show{opacity:.95}
+  #toast.err{background:#dc2626}
+  .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px}
+  /* 新增客户弹窗 */
+  #modalWrap{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:48px 16px}
+  #modalWrap.show{display:flex}
+  .modal{background:#fff;border-radius:10px;width:760px;max-width:96vw;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .mhead{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+  .mhead .x{cursor:pointer;color:#6b7280;font-size:18px;line-height:1;padding:2px 6px;border:none;background:none}
+  .mhead .x:hover{color:#dc2626}
+  .mbody{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;padding:20px 22px}
+  .fld label{display:block;font-size:12px;color:#374151;margin-bottom:5px}
+  .fld label .req{color:#dc2626;margin-right:2px}
+  .fld input,.fld select{width:100%;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none;background:#fff;color:#1f2937}
+  .fld input:focus,.fld select:focus{border-color:var(--accent)}
+  .fld.full{grid-column:1 / -1}
+  .fld textarea{width:100%;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none;font-family:inherit;resize:vertical;min-height:72px}
+  .fld textarea:focus{border-color:var(--accent)}
+  .mfoot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+  .merr{grid-column:1 / -1;color:#dc2626;font-size:12px;display:none}
+  /* 跟进记录 */
+  td.follow-cell{cursor:pointer;max-width:300px}
+  td.follow-cell:hover{background:#eff6ff}
+  .fcount{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:10px;padding:0 8px;font-size:12px;line-height:18px}
+  .flast{color:#6b7280;font-size:12px;margin-top:5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  td.sys{color:#9ca3af;font-size:12px;white-space:nowrap;min-width:132px}
+  td.sys .updays{color:#b45309;font-weight:600}
+  #fmodalWrap{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:40px 16px}
+  #fmodalWrap.show{display:flex}
+  .fmodal{width:780px;max-width:96vw}
+  .fbody{padding:16px 22px 20px}
+  .fadd{display:grid;grid-template-columns:132px 110px 1fr auto;gap:8px;align-items:start;margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid var(--line)}
+  .fadd input,.fadd textarea{padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;font-family:inherit;outline:none;width:100%}
+  .fadd textarea{height:36px;min-height:36px;resize:vertical}
+  .fadd input:focus,.fadd textarea:focus{border-color:var(--accent)}
+  .flist{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .fitem{display:grid;grid-template-columns:92px 76px 1fr 104px;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:start;font-size:13px}
+  .fitem:last-child{border-bottom:none}
+  .fitem .fd{color:#6b7280;white-space:nowrap}
+  .fitem .fr{color:#374151;white-space:nowrap}
+  .fitem .fc{white-space:pre-wrap;word-break:break-word;line-height:1.5}
+  .fitem .fa{text-align:right;white-space:nowrap}
+  .fitem.edit{background:#fefce8}
+  .fitem input,.fitem textarea{width:100%;padding:4px 6px;border:1px solid #d1d5db;border-radius:5px;font-size:13px;font-family:inherit;outline:none}
+  .fitem textarea{min-height:54px;resize:vertical}
+  .fempty{padding:24px;text-align:center;color:#9ca3af;font-size:13px}
+  /* 跟进悬停预览 */
+  #fpv{position:fixed;display:none;z-index:40;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);width:470px;max-width:90vw;font-size:12px}
+  #fpv .fpv-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:#f8fafc;border-radius:8px 8px 0 0;color:#334155;font-weight:600}
+  #fpv .fpv-h .more{color:var(--accent);cursor:pointer;font-weight:400;white-space:nowrap}
+  #fpv .fpv-h .more:hover{text-decoration:underline}
+  #fpv .fpv-b{max-height:380px;overflow:auto;padding:4px 0}
+  #fpv .fpv-i{display:flex;gap:8px;padding:7px 12px;border-bottom:1px dashed #f1f5f9;align-items:flex-start}
+  #fpv .fpv-i:last-child{border-bottom:none}
+  #fpv .fpv-d{color:#6b7280;white-space:nowrap;flex:none}
+  #fpv .fpv-r{color:#2563eb;white-space:nowrap;flex:none;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+  #fpv .fpv-c{white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#1f2937;flex:1}
+  #fpv .fpv-tail{padding:7px 12px;color:#9ca3af;text-align:center;background:#f8fafc}
+  #fpv .fpv-empty{padding:18px;text-align:center;color:#9ca3af}
+  /* 分页 */
+  .pager{background:#fff;border-top:1px solid var(--line);padding:7px 16px;display:flex;gap:8px;align-items:center;font-size:13px;position:sticky;bottom:0;z-index:5}
+  .pager button{padding:3px 10px;font-size:12px}
+  .pager button.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pager button.cur:hover{color:#fff;opacity:.9}
+  .pager button:disabled{opacity:.35;cursor:default;pointer-events:none}
+  .pager select{padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none}
+  .pager .lbl{color:#374151}
+  .pager .dots{color:#9ca3af;padding:0 2px}
+  .pager .info{color:#6b7280;margin-left:auto}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span><span class="status-dot"></span>db_xcl.意向客户总表</span>
+  <span>数据源：MySQL 172.16.9.94:33061</span>
+  <a href="/" class="active">数据编辑</a>
+  <a href="/log">修改流水</a>
+  <a href="/dashboard">看板</a>
+  <span class="spacer"></span>
+  <span>操作人</span>
+  <input type="text" id="operator" placeholder="你的姓名">
+  <span id="syncInfo">已连接</span>
+</div>
+<div class="toolbar">
+  <input type="text" id="search" placeholder="搜索客户名称…">
+  <div class="ms" data-key="status"><button class="ms-btn" type="button">商机状态：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('status')">全选</a><a onclick="msClear('status')">清空</a><a onclick="msInvert('status')">反选</a></div><div class="ms-list"></div></div></div>
+  <div class="ms" data-key="deploy"><button class="ms-btn" type="button">部署方式：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('deploy')">全选</a><a onclick="msClear('deploy')">清空</a><a onclick="msInvert('deploy')">反选</a></div><div class="ms-list"></div></div></div>
+  <div class="ms" data-key="stage"><button class="ms-btn" type="button">培训阶段：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('stage')">全选</a><a onclick="msClear('stage')">清空</a><a onclick="msInvert('stage')">反选</a></div><div class="ms-list"></div></div></div>
+  <div class="ms" data-key="fae"><button class="ms-btn" type="button">FAE跟进人：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('fae')">全选</a><a onclick="msClear('fae')">清空</a><a onclick="msInvert('fae')">反选</a></div><div class="ms-list"></div></div></div>
+  <div class="ms" data-key="grade"><button class="ms-btn" type="button">客户等级：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('grade')">全选</a><a onclick="msClear('grade')">清空</a><a onclick="msInvert('grade')">反选</a></div><div class="ms-list"></div></div></div>
+  <div class="ms" data-key="upd"><button class="ms-btn" type="button">更新时间：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="updClear()">清空</a></div><div class="ms-list" id="updList"></div></div></div>
+  <button class="primary" onclick="addRow()">＋ 新增客户</button>
+  <button onclick="location.href='/api/export'">导出 Excel</button>
+  <span class="count" id="count"></span>
+</div>
+<div class="wrap">
+  <table id="tbl"><thead></thead><tbody></tbody></table>
+</div>
+<div class="pager">
+  <span class="lbl">每页</span>
+  <select id="psize"><option>10</option><option>20</option><option>50</option><option>100</option></select>
+  <span class="lbl">条</span>
+  <button id="pgFirst">首页</button><button id="pgPrev">上一页</button>
+  <span id="pgNums"></span>
+  <button id="pgNext">下一页</button><button id="pgLast">末页</button>
+  <span class="info" id="pgInfo"></span>
+</div>
+<div id="modalWrap">
+  <div class="modal">
+    <div class="mhead"><span id="mtitle">新增客户</span><button class="x" onclick="closeModal()">✕</button></div>
+    <div class="mbody" id="mbody"></div>
+    <div class="mfoot">
+      <button onclick="closeModal()">取消</button>
+      <button class="primary" onclick="submitModal()">确定</button>
+    </div>
+  </div>
+</div>
+<div id="fmodalWrap">
+  <div class="modal fmodal">
+    <div class="mhead"><span id="ftitle">跟进记录</span><button class="x" onclick="closeFollows()">✕</button></div>
+    <div class="fbody">
+      <div class="fadd">
+        <input id="fdate" type="date" title="跟进日期">
+        <input id="frec" placeholder="记录人" title="记录人">
+        <textarea id="fcontent" placeholder="跟进内容（必填，支持多行）"></textarea>
+        <button class="primary" onclick="addFollow()">添加</button>
+      </div>
+      <div class="flist" id="flist"></div>
+    </div>
+  </div>
+</div>
+<div id="fpv"><div class="fpv-h"></div><div class="fpv-b"></div></div>
+<div id="toast"></div>
+
+<script>
+const FKEYS=[["status","商机状态"],["deploy","部署方式"],["stage","客户培训阶段"],["fae","FAE跟进人"],["grade","客户等级"]];
+let COLS=[], INT_COLS=[], OPTIONS={}, ROWS=[], filter={search:"",status:[],deploy:[],stage:[],fae:[],grade:[],upd:""};
+/* ── 分页状态（每页数量记住在 localStorage） ── */
+const PSIZES=[10,20,50,100];
+let PAGE=1;
+let PAGESIZE=+localStorage.getItem("yxkh_pagesize")||20;
+if(!PSIZES.includes(PAGESIZE))PAGESIZE=20;
+const $=s=>document.querySelector(s);
+const CENTER_COLS=new Set(["销售跟进人","FAE跟进人","寄样","样机","首单","返单","潜在需求","客户等级"]);
+
+function toast(msg,err){const t=$("#toast");t.textContent=msg;t.className="show"+(err?" err":"");setTimeout(()=>t.className="",2000);}
+function esc(s){return s==null?"":String(s);}
+function op(){return ($("#operator").value.trim()||"未知");}
+/* 带 X-Operator 的 fetch（操作人 URL 编码，避免中文请求头乱码） */
+function opFetch(url,opt={}){
+  opt.headers=Object.assign({"Content-Type":"application/json","X-Operator":encodeURIComponent(op())},opt.headers||{});
+  return fetch(url,opt);
+}
+
+async function loadColumns(){
+  const r=await fetch("/api/columns");const d=await r.json();
+  COLS=d.columns;INT_COLS=new Set(d.int_cols);OPTIONS=d.options||{};
+  const thead=$("#tbl thead");
+  let h="<tr><th class='idcol'>#</th><th class='name'>客户名称</th>";
+  for(const c of COLS.slice(1))h+=`<th class="${CENTER_COLS.has(c)?"ctr":""}">${c}</th>`;
+  h+="<th class='sys'>创建时间</th><th class='sys'>更新时间</th><th class='actcol'>操作</th></tr>";thead.innerHTML=h;
+}
+async function fetchJSON(url,tries=3){
+  for(let i=0;i<tries;i++){
+    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),15000);
+    try{
+      const r=await fetch(url,{signal:ac.signal});
+      clearTimeout(t);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return await r.json();
+    }catch(e){
+      clearTimeout(t);
+      if(i===tries-1)throw e;
+      await new Promise(res=>setTimeout(res,600*(i+1)));
+    }
+  }
+}
+async function loadRows(resetPage){
+  if(resetPage)PAGE=1;
+  const q=new URLSearchParams();
+  if(filter.search)q.set("search",filter.search);
+  if(filter.upd)q.set("updated",filter.upd);
+  for(const [k] of FKEYS){if(filter[k].length)q.set(k,filter[k].join(","));}
+  let d;
+  try{
+    d=await fetchJSON("/api/customers?"+q);
+  }catch(e){
+    $("#count").textContent="加载失败，请重试";
+    return;
+  }
+  ROWS=d.rows;
+  for(const k in followCache)delete followCache[k]; /* 列表刷新后预览缓存失效 */
+  $("#count").textContent=`共 ${ROWS.length} 家客户`;
+  renderFacets(d.facets||{});
+  renderUpdFacets(d.upd_facets||{});
+  renderPager();
+  render();
+}
+/* 更新时间单选筛选：面板内单选 + 数量徽章，形式与其他筛选一致 */
+const UPD_BUCKETS=[
+  ["w7","最近 7 天内有更新"],["w30","最近 30 天内有更新"],["w90","最近 90 天内有更新"],
+  ["s7","7 天以上未更新"],["s14","14 天以上未更新"],["s30","30 天以上未更新"],
+  ["s60","60 天以上未更新"],["s90","90 天以上未更新"]
+];
+let UPD_UF=null;
+function renderUpdFacets(uf){
+  if(uf.all!=null)UPD_UF=uf;
+  if(!UPD_UF)return;
+  $("#updList").innerHTML=UPD_BUCKETS.map(([v,label])=>
+    `<label class="ms-item"><input type="radio" name="updsel" value="${v}"${filter.upd===v?" checked":""}><span class="ms-val">${label}</span><span class="ms-cnt">${UPD_UF[v]!=null?UPD_UF[v]:0}</span></label>`
+  ).join("");
+  const btn=document.querySelector('.ms[data-key="upd"] .ms-btn');
+  const hit=UPD_BUCKETS.find(b=>b[0]===filter.upd);
+  btn.textContent=hit?("更新时间："+hit[1]+" ▾"):"更新时间：全部 ▾";
+  btn.classList.toggle("active",!!hit);
+}
+function updClear(){
+  filter.upd="";
+  document.querySelectorAll('#updList input[type=radio]').forEach(r=>r.checked=false);
+  renderUpdFacets({});loadRows(true);
+}
+const DISP=v=>v==="__none__"?"未分级":v; /* 筛选特殊值 __none__ = 未分级 */
+function msBtnText(key){
+  const label=FKEYS.find(f=>f[0]===key)[1], sel=filter[key];
+  if(!sel.length)return label+"：全部 ▾";
+  if(sel.length===1)return label+"："+DISP(sel[0])+" ▾";
+  return label+"："+sel.length+" 项 ▾";
+}
+function renderFacets(facets){
+  for(const [key] of FKEYS){
+    const box=document.querySelector(`.ms[data-key="${key}"]`);
+    if(!box)continue;
+    const list=box.querySelector(".ms-list");
+    const panel=box.querySelector(".ms-panel");
+    const keepScroll=panel?panel.scrollTop:0;
+    const items=facets[key]||[];
+    list.innerHTML=items.map(it=>`<label class="ms-item"><input type="checkbox" data-key="${key}" value="${esc(it.value)}"${filter[key].includes(it.value)?" checked":""}><span class="ms-val">${esc(DISP(it.value))}</span><span class="ms-cnt">${it.count}</span></label>`).join("")
+      || '<div style="padding:8px 12px;color:#9ca3af;font-size:12px">无选项</div>';
+    const btn=box.querySelector(".ms-btn");
+    btn.textContent=msBtnText(key);
+    btn.classList.toggle("active",filter[key].length>0);
+    if(panel&&keepScroll)panel.scrollTop=keepScroll;
+  }
+}
+function msAll(key){
+  const items=[...document.querySelectorAll(`.ms[data-key="${key}"] input[type=checkbox]`)];
+  filter[key]=items.map(i=>i.value);loadRows(true);
+}
+function msClear(key){filter[key]=[];loadRows(true);}
+function msInvert(key){
+  const items=[...document.querySelectorAll(`.ms[data-key="${key}"] input[type=checkbox]`)];
+  filter[key]=items.filter(i=>!filter[key].includes(i.value)).map(i=>i.value);loadRows(true);
+}
+/* 多选下拉：开关与勾选 */
+document.addEventListener("click",e=>{
+  const btn=e.target.closest(".ms-btn");
+  const box=e.target.closest(".ms");
+  if(btn){
+    const wasOpen=box.classList.contains("open");
+    document.querySelectorAll(".ms.open").forEach(b=>b.classList.remove("open"));
+    if(!wasOpen)box.classList.add("open");
+    return;
+  }
+  if(!box)document.querySelectorAll(".ms.open").forEach(b=>b.classList.remove("open"));
+});
+document.addEventListener("change",e=>{
+  const cb=e.target.closest(".ms input[type=checkbox]");
+  if(!cb)return;
+  const key=cb.dataset.key;
+  if(cb.checked){if(!filter[key].includes(cb.value))filter[key].push(cb.value);}
+  else filter[key]=filter[key].filter(v=>v!==cb.value);
+  loadRows(true);
+});
+function render(){
+  const start=(PAGE-1)*PAGESIZE;
+  const slice=ROWS.slice(start,start+PAGESIZE);
+  const tb=$("#tbl tbody");let h="";
+  for(const row of slice){
+    h+=`<tr data-id="${row.id}"><td class="idcol">${row.id}</td>`;
+    for(const c of COLS){
+      if(c==="客户使用情况"){
+        const n=row.follow_count||0;
+        const last=row.last_follow?String(row.last_follow):"";
+        const tail=last.length>80?last.slice(0,80)+"…":last;
+        h+=`<td class="follow-cell" onclick="openFollows(${row.id})"><span class="fcount">共 ${n} 条</span>${
+          last?`<div class="flast">${row.last_follow_date?"【"+esc(row.last_follow_date)+"】":""}${esc(tail)}</div>`:""}</td>`;
+        continue;
+      }
+      const cls=(c==="客户名称"?"name ":"")+(CENTER_COLS.has(c)?"ctr ":((INT_COLS.has(c)&&!CENTER_COLS.has(c))?"num ":""))+"edit";
+      h+=`<td class="${cls}" data-col="${c}"><div class="clamp">${esc(row[c])}</div></td>`;
+    }
+    h+=`<td class="sys">${esc(row.created_at||"")}</td><td class="sys">${esc(row.updated_at||"")}${filter.upd&&row.updated_at?` <span class="updays">(${updRel(row.updated_at)})</span>`:""}</td>`;
+    h+=`<td class="actcol"><button class="mini" onclick="editRow(${row.id})">修改</button><button class="mini cp" onclick="copyRow(${row.id})">复制</button><button class="mini del-btn" onclick="delRow(${row.id})">删除</button></td></tr>`;
+  }
+  tb.innerHTML=h||'<tr><td colspan="20" style="text-align:center;color:#9ca3af;padding:40px">没有符合条件的客户</td></tr>';
+}
+/* ── 分页控件 ── */
+function updRel(s){
+  const t=new Date(String(s).replace(" ","T")+"+08:00").getTime();
+  if(isNaN(t))return "";
+  const d=Math.floor((Date.now()-t)/86400000);
+  return d<=0?"今天":d+"天前";
+}
+function totalPages(){return Math.max(1,Math.ceil(ROWS.length/PAGESIZE));}
+function renderPager(){
+  const tp=totalPages();
+  if(PAGE>tp)PAGE=tp;
+  $("#psize").value=PAGESIZE;
+  $("#pgInfo").textContent=`第 ${PAGE} / ${tp} 页 · 共 ${ROWS.length} 家客户`;
+  $("#pgFirst").disabled=PAGE<=1;$("#pgPrev").disabled=PAGE<=1;
+  $("#pgNext").disabled=PAGE>=tp;$("#pgLast").disabled=PAGE>=tp;
+  const win=[],add=p=>{if(p>=1&&p<=tp&&!win.includes(p))win.push(p);};
+  add(1);add(tp);
+  for(let p=PAGE-1;p<=PAGE+1;p++)add(p);
+  if(PAGE<=3)for(let p=2;p<=4;p++)add(p);
+  if(PAGE>=tp-2)for(let p=tp-3;p<=tp-1;p++)add(p);
+  win.sort((a,b)=>a-b);
+  let h="",last=0;
+  for(const p of win){
+    if(last&&p-last>1)h+='<span class="dots">…</span>';
+    h+=`<button class="${p===PAGE?"cur":""}" onclick="goPage(${p})">${p}</button>`;
+    last=p;
+  }
+  $("#pgNums").innerHTML=h;
+}
+function goPage(p){PAGE=Math.min(Math.max(1,p),totalPages());renderPager();render();}
+function setPsize(v){
+  PAGESIZE=+v;localStorage.setItem("yxkh_pagesize",v);
+  PAGE=1;renderPager();render();
+}
+$("#pgFirst").onclick=()=>goPage(1);
+$("#pgPrev").onclick=()=>goPage(PAGE-1);
+$("#pgNext").onclick=()=>goPage(PAGE+1);
+$("#pgLast").onclick=()=>goPage(totalPages());
+$("#psize").onchange=e=>setPsize(e.target.value);
+/* 单元格不再支持点击编辑：只能通过行尾「修改」按钮 → 表单编辑 */
+/* 单元格编辑：已停用点击编辑，改为行尾「修改」按钮打开表单 */
+function startEdit(td){
+  const col=td.dataset.col;
+  if(OPTIONS[col]){startSelectEdit(td,col);return;}
+  editing=td;td.classList.add("editing");
+  const old=td.textContent;
+  td.innerHTML="";
+  const ta=document.createElement("textarea");
+  ta.value=old;ta.style.cssText="width:100%;min-width:80px;height:"+Math.max(td.offsetHeight,26)+"px;border:none;outline:none;resize:none;font:inherit;background:transparent";
+  td.appendChild(ta);ta.focus();ta.select();
+  const commit=save=>{
+    const val=ta.value;
+    td.textContent=old;td.classList.remove("editing");
+    editing=null;
+    if(save&&val!==old)putCell(td,val);
+  };
+  ta.addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();commit(true);}
+    else if(e.key==="Escape"){commit(false);}
+  });
+  ta.addEventListener("blur",()=>{if(editing)commit(true);});
+}
+/* 固定选项下拉编辑 */
+function startSelectEdit(td,col){
+  editing=td;td.classList.add("editing");
+  const tr=td.closest("tr"),id=+tr.dataset.id;
+  const cur=ROWS.find(x=>x.id===id)?.[col]??"";
+  td.innerHTML="";
+  const sel=document.createElement("select");
+  sel.style.cssText="width:100%;border:none;outline:none;font:inherit;background:transparent;padding:2px";
+  sel.innerHTML='<option value="">（空）</option>'+OPTIONS[col].map(s=>`<option${s===cur?" selected":""}>${esc(s)}</option>`).join("");
+  td.appendChild(sel);sel.focus();
+  let done=false;
+  const finish=(save,val)=>{
+    if(done)return;done=true;
+    td.textContent=esc(cur);td.classList.remove("editing");editing=null;
+    if(save&&val!==cur)putCell(td,val);
+  };
+  sel.addEventListener("change",()=>finish(true,sel.value));
+  sel.addEventListener("blur",()=>finish(false));
+}
+async function putCell(td,val){
+  const tr=td.closest("tr"),id=+tr.dataset.id,col=td.dataset.col;
+  tr.classList.add("dirty");
+  try{
+    const r=await opFetch(`/api/customers/${id}`,{method:"PATCH",body:JSON.stringify({col,value:val})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||"保存失败");
+    const row=ROWS.find(x=>x.id===id);
+    if(row){row[col]=d.row[col];if(col==="客户名称")row["客户名称"]=d.row["客户名称"];}
+    td.textContent=esc(d.row[col]);
+    toast("已保存");
+    if(OPTIONS[col])loadRows();
+    else render();
+  }catch(e){
+    toast(e.message,true);td.textContent=esc(ROWS.find(x=>x.id===id)?.[col]??"");
+  }finally{tr.classList.remove("dirty");}
+}
+/* ── 客户表单弹窗（新增 / 修改 / 复制） ── */
+const TEXTAREA_COLS=new Set(["客户使用情况"]);
+/* 创建/复制时不填写的字段（仅修改时可填） */
+const HIDDEN_ON_CREATE=new Set(["转化失败原因","下一节点","节点时间"]);
+let modalMode="create", modalRow=null;
+const fid=c=>"mf_"+btoa(unescape(encodeURIComponent(c)));
+
+function openModal(mode="create",row=null){
+  if(!COLS.length){toast("列信息未加载完成，请稍后重试",true);return;}
+  modalMode=mode;modalRow=row;
+  $("#mtitle").textContent = mode==="edit" ? "修改客户" : (mode==="copy" ? "复制新增客户" : "新增客户");
+  const b=$("#mbody");b.innerHTML="";
+  const err=document.createElement("div");err.className="merr";err.id="merr";b.appendChild(err);
+  for(const c of COLS){
+    if(c==="客户使用情况")continue; /* 已改为跟进记录管理，不进表单 */
+    if(mode!=="edit"&&HIDDEN_ON_CREATE.has(c))continue;
+    const div=document.createElement("div");
+    div.className="fld"+(TEXTAREA_COLS.has(c)?" full":"");
+    const isOpt=!!OPTIONS[c],isInt=INT_COLS.has(c);
+    const req=c==="客户名称"?'<span class="req">*</span>':"";
+    let ctrl;
+    if(isOpt){
+      ctrl=`<select id="${fid(c)}"><option value="">请选择</option>${OPTIONS[c].map(s=>`<option>${esc(s)}</option>`).join("")}</select>`;
+    }else if(TEXTAREA_COLS.has(c)){
+      ctrl=`<textarea id="${fid(c)}" placeholder="请输入${c}"></textarea>`;
+    }else{
+      const ph=isInt?"请输入数字":"请输入"+c;
+      ctrl=`<input id="${fid(c)}" type="${isInt?"number":"text"}" placeholder="${ph}">`;
+    }
+    div.innerHTML=`<label>${req}${c}</label>`+ctrl;
+    b.appendChild(div);
+    // 回填：修改=全部字段；复制=除客户名称外全部
+    if(row){
+      const el=document.getElementById(fid(c));
+      if(mode==="copy"&&c==="客户名称")continue;
+      el.value = row[c]==null ? "" : row[c];
+    }
+  }
+  $("#modalWrap").classList.add("show");
+  const first=document.getElementById(fid("客户名称"));
+  if(first){first.focus();if(mode==="copy")first.value="";}
+}
+function closeModal(){$("#modalWrap").classList.remove("show");modalRow=null;}
+function collect(){
+  const errEl=$("#merr");errEl.style.display="none";
+  const data={};
+  for(const c of COLS){
+    const el=document.getElementById(fid(c));
+    if(!el)continue;
+    const v=el.value;
+    if(c==="客户名称"&&!v.trim()){errEl.textContent="客户名称不能为空";errEl.style.display="block";el.focus();return null;}
+    if(OPTIONS[c]&&v!==""&&!OPTIONS[c].includes(v)){errEl.textContent=`「${c}」的值不在选项内：${v}`;errEl.style.display="block";return null;}
+    data[c]=v;
+  }
+  return data;
+}
+function submitModal(){
+  const errEl=$("#merr");
+  const data=collect();if(!data)return;
+  if(modalMode==="edit"&&modalRow){
+    // 只提交有变化的字段
+    const changes=[];
+    for(const c of COLS){
+      if(c==="客户使用情况")continue;
+      const nv=data[c]===undefined?null:data[c];
+      const ov=modalRow[c]==null?"":String(modalRow[c]);
+      const a=nv==null?"":String(nv).trim();
+      if(a!==ov)changes.push({col:c,value:a});
+    }
+    if(!changes.length){toast("没有修改");closeModal();return;}
+    (async()=>{
+      try{
+        for(const ch of changes){
+          const r=await opFetch(`/api/customers/${modalRow.id}`,{method:"PATCH",body:JSON.stringify(ch)});
+          const d=await r.json();
+          if(!r.ok)throw new Error(`「${ch.col}」保存失败：${d.error||""}`);
+        }
+        toast(`已保存 ${changes.length} 项修改`);
+        closeModal();loadRows();
+      }catch(e){errEl.textContent=e.message;errEl.style.display="block";}
+    })();
+    return;
+  }
+  opFetch("/api/customers",{method:"POST",body:JSON.stringify(data)})
+    .then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);toast((modalMode==="copy"?"已复制新增：":"已新增：")+d.row["客户名称"]);closeModal();loadRows();})
+    .catch(e=>{errEl.textContent=e.message;errEl.style.display="block";});
+}
+$("#modalWrap").addEventListener("mousedown",e=>{if(e.target.id==="modalWrap")closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#modalWrap").classList.contains("show"))closeModal();});
+async function addRow(){openModal("create");}
+function editRow(id){const row=ROWS.find(x=>x.id===id);if(row)openModal("edit",row);}
+function copyRow(id){const row=ROWS.find(x=>x.id===id);if(row)openModal("copy",row);}
+async function delRow(id){
+  const row=ROWS.find(x=>x.id===id);
+  if(!confirm(`确认删除客户「${row["客户名称"]}」？该操作直接写库，不可撤销。`))return;
+  try{
+    const r=await opFetch(`/api/customers/${id}`,{method:"DELETE"});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error);
+    toast("已删除："+d.deleted);loadRows();
+  }catch(e){toast(e.message,true);}
+}
+/* ── 跟进记录弹窗 ── */
+let curFollowCid=null;
+function fesc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function todayStr(){const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+function openFollows(cid){
+  curFollowCid=cid;
+  const row=ROWS.find(x=>x.id===cid)||{};
+  $("#ftitle").textContent="跟进记录 · "+(row["客户名称"]||"");
+  $("#fdate").value=todayStr();
+  $("#frec").value=($("#operator").value||"").trim();
+  $("#fcontent").value="";
+  $("#fmodalWrap").classList.add("show");
+  loadFollows();
+}
+function closeFollows(){$("#fmodalWrap").classList.remove("show");curFollowCid=null;}
+async function loadFollows(){
+  if(!curFollowCid)return;
+  const r=await fetch(`/api/customers/${curFollowCid}/follows`);
+  const d=await r.json();
+  const box=$("#flist");
+  if(!r.ok){box.innerHTML=`<div class="fempty">加载失败：${fesc(d.error||"")}</div>`;return;}
+  if(!d.rows.length){box.innerHTML='<div class="fempty">暂无跟进记录，在上面添加第一条</div>';return;}
+  box.innerHTML=d.rows.map(f=>`<div class="fitem" data-fid="${f.id}">
+      <div class="fd">${esc(f.follow_date)}</div>
+      <div class="fr">${fesc(f.recorder||"—")}</div>
+      <div class="fc">${fesc(f.content)}</div>
+      <div class="fa"><button class="mini" onclick="editFollow(${f.id})">编辑</button><button class="mini del-btn" onclick="delFollow(${f.id})">删除</button></div>
+    </div>`).join("");
+}
+function editFollow(fidNum){
+  const item=document.querySelector(`.fitem[data-fid="${fidNum}"]`);
+  if(!item||item.classList.contains("edit"))return;
+  const dv=item.querySelector(".fd").textContent.trim();
+  const rv=item.querySelector(".fr").textContent.trim();
+  const cv=item.querySelector(".fc").textContent;
+  item.classList.add("edit");
+  item.innerHTML=`<div><input class="efd" type="date" value="${dv}"></div>
+    <div><input class="efr" value="${fesc(rv==="—"?"":rv)}" placeholder="记录人"></div>
+    <div><textarea class="efc">${fesc(cv)}</textarea></div>
+    <div class="fa"><button class="mini" onclick="saveFollow(${fidNum})">保存</button><button class="mini" onclick="loadFollows()">取消</button></div>`;
+}
+async function saveFollow(fidNum){
+  const item=document.querySelector(`.fitem[data-fid="${fidNum}"]`);
+  if(!item)return;
+  const body={
+    follow_date:item.querySelector(".efd").value,
+    recorder:item.querySelector(".efr").value,
+    content:item.querySelector(".efc").value
+  };
+  if(!body.content.trim()){toast("跟进内容不能为空",true);return;}
+  const r=await opFetch(`/api/follows/${fidNum}`,{method:"PATCH",body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||"保存失败",true);return;}
+  toast("已保存");
+  loadFollows();loadRows();
+}
+async function addFollow(){
+  if(!curFollowCid)return;
+  const body={follow_date:$("#fdate").value,recorder:$("#frec").value,content:$("#fcontent").value};
+  if(!body.content.trim()){toast("跟进内容不能为空",true);$("#fcontent").focus();return;}
+  const r=await opFetch(`/api/customers/${curFollowCid}/follows`,{method:"POST",body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||"添加失败",true);return;}
+  $("#fcontent").value="";
+  toast("已添加跟进记录");
+  loadFollows();loadRows();
+}
+async function delFollow(fidNum){
+  if(!confirm("确认删除这条跟进记录？删除后不可恢复。"))return;
+  const r=await opFetch(`/api/follows/${fidNum}`,{method:"DELETE"});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||"删除失败",true);return;}
+  toast("已删除");
+  loadFollows();loadRows();
+}
+$("#fmodalWrap").addEventListener("mousedown",e=>{if(e.target.id==="fmodalWrap")closeFollows();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#fmodalWrap").classList.contains("show"))closeFollows();});
+
+/* ── 客户使用情况悬停预览（按需加载 + 会话内缓存） ── */
+const followCache={};
+let fpvTimer=null,fpvHideTimer=null,fpvCid=null;
+function hideFpv(){clearTimeout(fpvTimer);clearTimeout(fpvHideTimer);fpvTimer=null;$("#fpv").style.display="none";fpvCid=null;}
+async function showFpv(cid,anchor){
+  clearTimeout(fpvHideTimer);fpvCid=cid;
+  const row=ROWS.find(x=>x.id===cid)||{};
+  const box=$("#fpv");
+  box.querySelector(".fpv-h").innerHTML=
+    `<span>${fesc(row["客户名称"]||"")}（共 ${row.follow_count||0} 条）</span>`+
+    `<span class="more" onclick="openFollows(${cid});hideFpv()">查看全部 ›</span>`;
+  const body=box.querySelector(".fpv-b");
+  body.innerHTML='<div class="fpv-empty">加载中…</div>';
+  box.style.display="block";
+  const pos=()=>{ /* 定位：单元格下方，放不下则向上，左右夹在视口内 */
+    const r=anchor.getBoundingClientRect();
+    const bw=box.offsetWidth,bh=box.offsetHeight;
+    const left=Math.max(8,Math.min(r.left,innerWidth-bw-12));
+    let top=r.bottom+6;
+    if(top+bh>innerHeight-8)top=Math.max(8,r.top-bh-6);
+    box.style.left=left+"px";box.style.top=top+"px";
+  };
+  pos();
+  if(!followCache[cid]){
+    try{
+      const d=await(await fetch(`/api/customers/${cid}/follows`)).json();
+      followCache[cid]=d.rows||[];
+    }catch(e){followCache[cid]=[];}
+  }
+  if(fpvCid!==cid)return;
+  const rows=followCache[cid];
+  body.innerHTML=rows.length
+    ?rows.slice(0,15).map(f=>`<div class="fpv-i"><span class="fpv-d">${fesc(f.follow_date)}</span><span class="fpv-r" title="${fesc(f.recorder||"")}">${fesc(f.recorder||"—")}</span><span class="fpv-c">${fesc(f.content)}</span></div>`).join("")
+      +(rows.length>15?`<div class="fpv-tail">仅显示最近 15 条 · 共 ${rows.length} 条，点击「查看全部」</div>`:'')
+    :'<div class="fpv-empty">暂无跟进记录</div>';
+  pos();
+}
+document.addEventListener("mouseover",e=>{
+  const cell=e.target.closest("td.follow-cell");
+  if(cell){
+    clearTimeout(fpvHideTimer);
+    if(fpvTimer)clearTimeout(fpvTimer);
+    const cid=+cell.closest("tr").dataset.id;
+    if(fpvCid===cid&&$("#fpv").style.display==="block")return;
+    fpvTimer=setTimeout(()=>showFpv(cid,cell),300);
+  }else if(e.target.closest("#fpv")){
+    clearTimeout(fpvHideTimer);clearTimeout(fpvTimer);
+  }else{
+    clearTimeout(fpvTimer);fpvTimer=null;
+    clearTimeout(fpvHideTimer);
+    if($("#fpv").style.display==="block")fpvHideTimer=setTimeout(hideFpv,250);
+  }
+});
+$("#fpv").addEventListener("mouseleave",()=>{fpvHideTimer=setTimeout(hideFpv,250);});
+document.querySelector(".wrap").addEventListener("scroll",hideFpv,true);
+
+let timer=null;
+$("#search").addEventListener("input",e=>{clearTimeout(timer);timer=setTimeout(()=>{filter.search=e.target.value.trim();loadRows(true);},300);});
+document.addEventListener("change",e=>{
+  if(e.target.matches('#updList input[type=radio]')){
+    filter.upd=e.target.value;
+    document.querySelector('.ms[data-key="upd"]').classList.remove("open");
+    loadRows(true);
+  }
+});
+/* 支持 URL 参数直达筛选状态，如 /?upd=s30（30 天以上未更新）、/?grade=S,__none__ */
+(function(){
+  const sp=new URLSearchParams(location.search);
+  const v=(sp.get("upd")||"").toLowerCase();
+  if(/^[ws]\d+$/.test(v))filter.upd=v;
+  for(const [k] of FKEYS){
+    const val=sp.get(k);
+    if(val)filter[k]=val.split(",").filter(x=>x.trim());
+  }
+})();
+$("#operator").value=localStorage.getItem("yxkh_operator")||"";
+$("#operator").addEventListener("change",e=>localStorage.setItem("yxkh_operator",e.target.value.trim()));
+
+loadColumns().then(loadRows);
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>修改流水</title>
+<style>
+  :root{
+    --blue:#18344b; --accent:#2563eb; --line:#e5e7eb; --bg:#f6f7f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:#1f2937;font-size:13px}
+  /* 顶栏（与数据编辑页一致） */
+  .topbar{background:var(--blue);color:#fff;padding:8px 16px;font-size:12px;display:flex;gap:18px;align-items:center}
+  .topbar a{color:#cfe0ee;text-decoration:none;padding:3px 10px;border-radius:4px}
+  .topbar a.active{background:#2d5f8a;color:#fff}
+  .topbar .spacer{flex:1}
+  .topbar input{padding:3px 8px;border-radius:4px;border:none;width:100px}
+  .toolbar{background:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .toolbar input[type=text]{padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none;width:240px}
+  .toolbar input[type=text]:focus{border-color:var(--accent)}
+  button{padding:6px 14px;border:1px solid #d1d5db;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.on:hover{color:#fff;opacity:.9}
+  .count{color:#6b7280;margin-left:auto}
+  /* 表格（表头样式与数据编辑页一致） */
+  .wrap{padding:14px 16px}
+  table{border-collapse:separate;border-spacing:0;background:#fff;width:100%}
+  th{position:sticky;top:0;background:#eef4fb;color:#334155;font-weight:600;text-align:left;padding:9px 10px;font-size:13px;white-space:nowrap;border-right:1px solid var(--line);border-bottom:1px solid var(--line);z-index:2}
+  td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 10px;vertical-align:top;word-break:break-all}
+  .op-新增{color:#1e7e34;font-weight:600;}
+  .op-修改{color:#1a5fb4;font-weight:600;}
+  .op-删除{color:#c0392b;font-weight:600;}
+  .old{color:#a33;text-decoration:line-through;}
+  .new{color:#1e7e34;}
+  .empty{padding:40px;text-align:center;color:#9ca3af;}
+  .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span><span class="status-dot"></span>db_xcl.意向客户总表</span>
+  <span>数据源：MySQL 172.16.9.94:33061</span>
+  <a href="/">数据编辑</a>
+  <a href="/log" class="active">修改流水</a>
+  <a href="/dashboard">看板</a>
+  <span class="spacer"></span>
+  <span>操作人</span>
+  <input type="text" id="operator" placeholder="你的姓名">
+  <span id="syncInfo">已连接</span>
+</div>
+<div class="toolbar">
+  <button data-r="today" onclick="setRange('today')">今天</button>
+  <button data-r="week" onclick="setRange('week')">本周</button>
+  <button data-r="all" class="on" onclick="setRange('all')">全部</button>
+  <input id="search" type="text" placeholder="搜索客户/字段/操作人…" oninput="render()">
+  <span class="count" id="count"></span>
+</div>
+<div class="wrap"><table><thead><tr>
+  <th>时间</th><th>客户</th><th>操作</th><th>字段</th><th>变更内容</th><th>操作人</th>
+</tr></thead><tbody id="tbody"></tbody></table></div>
+<script>
+let ROWS=[],RANGE="all";
+const $=s=>document.querySelector(s);
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+async function fetchJSON(url,tries=3){
+  for(let i=0;i<tries;i++){
+    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),15000);
+    try{
+      const r=await fetch(url,{signal:ac.signal});
+      clearTimeout(t);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return await r.json();
+    }catch(e){
+      clearTimeout(t);
+      if(i===tries-1)throw e;
+      await new Promise(res=>setTimeout(res,600*(i+1)));
+    }
+  }
+}
+async function load(){
+  try{
+    ROWS=await fetchJSON(`/api/log?range=${RANGE}&limit=2000`);
+    render();
+  }catch(e){
+    document.getElementById("count").textContent="";
+    document.getElementById("tbody").innerHTML=
+      `<tr><td colspan="6" class="empty">加载失败（${esc(String(e.message||e))}）&nbsp;
+       <button onclick="load()">重试</button></td></tr>`;
+  }
+}
+function setRange(r){
+  RANGE=r;
+  document.querySelectorAll(".toolbar button").forEach(b=>b.classList.toggle("on",b.dataset.r===r));
+  load();
+}
+function render(){
+  const q=document.getElementById("search").value.trim().toLowerCase();
+  const rows=ROWS.filter(r=>!q||[r.customer_name,r.field_name,r.operator,r.old_value,r.new_value]
+    .some(v=>(v||"").toString().toLowerCase().includes(q)));
+  document.getElementById("count").textContent=`共 ${rows.length} 条`;
+  document.getElementById("tbody").innerHTML=rows.length?rows.map(r=>{
+    const old=esc(r.old_value),nw=esc(r.new_value);
+    let diff;
+    if(r.operation==="新增")diff=`<span class="new">${nw||"(空)"}</span>`;
+    else if(r.operation==="删除")diff=`<span class="old">${old||"(空)"}</span>`;
+    else diff=`<span class="old">${old===""?"(空)":old}</span> → <span class="new">${nw===""?"(空)":nw}</span>`;
+    return `<tr><td style="white-space:nowrap">${esc(r.changed_at)}</td>
+      <td>${esc(r.customer_name)}</td>
+      <td class="op-${esc(r.operation)}">${esc(r.operation)}</td>
+      <td>${esc(r.field_name)}</td>
+      <td>${diff}</td>
+      <td style="white-space:nowrap">${esc(r.operator)}</td></tr>`;
+  }).join(""):`<tr><td colspan="6" class="empty">${RANGE==="today"?"今天还没有变更记录":RANGE==="week"?"本周还没有变更记录":"暂无变更记录"}</td></tr>`;
+}
+/* 操作人与数据编辑页共用同一个记忆 */
+$("#operator").value=localStorage.getItem("yxkh_operator")||"";
+$("#operator").addEventListener("change",e=>localStorage.setItem("yxkh_operator",e.target.value.trim()));
+load();
+</script>
+</body>
+</html>

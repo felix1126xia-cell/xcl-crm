@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>客户数据看板</title>
+<style>
+:root{--blue:#18344b;--line:#e2e6ea;--bg:#f7f8fa;}
+body{margin:0;font:14px/1.5 "Microsoft YaHei",sans-serif;background:var(--bg);color:#24292f;}
+.topbar{background:var(--blue);color:#fff;padding:8px 16px;font-size:12px;display:flex;gap:18px;align-items:center}
+.topbar a{color:#cfe0ee;text-decoration:none;padding:3px 10px;border-radius:4px}
+.topbar a.active{background:#2d5f8a;color:#fff}
+.topbar .spacer{flex:1}
+.topbar input{padding:3px 8px;border-radius:4px;border:none;width:100px}
+.topbar button{padding:3px 10px;border:none;border-radius:4px;background:#2d5f8a;color:#fff;font-size:12px;cursor:pointer;font-family:inherit}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px}
+.board{margin:16px 20px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px 20px;}
+.board h2{margin:0 0 4px;font-size:17px;color:#18344b;}
+.board .sub{color:#888;font-size:12px;margin-bottom:14px;}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.kpi{flex:1;min-width:150px;background:#f4f6f8;border-radius:6px;padding:12px 16px;}
+.kpi .v{font-size:26px;font-weight:700;color:#18344b;}
+.kpi .k{color:#777;font-size:12px;margin-top:2px;}
+.cols{display:flex;gap:24px;flex-wrap:wrap;}
+.chart{flex:1;min-width:300px;}
+.chart h3{font-size:13px;color:#555;margin:0 0 8px;}
+.barrow{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:12.5px;}
+.barrow .lbl{width:150px;text-align:right;color:#444;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.barrow .bar{height:16px;background:#4a90d9;border-radius:3px;min-width:2px;}
+.barrow .n{color:#666;}
+h1.day{font-size:15px;margin:14px 0 8px;color:#333;}
+table{border-collapse:collapse;width:100%;margin-top:8px;}
+th{background:#eef3f8;padding:6px 8px;border:1px solid var(--line);text-align:left;font-size:12.5px;white-space:nowrap;}
+td{border:1px solid var(--line);padding:5px 8px;font-size:12.5px;vertical-align:top;word-break:break-all;}
+.op-新增{color:#1e7e34;font-weight:600;}
+.op-修改{color:#1a5fb4;font-weight:600;}
+.op-删除{color:#c0392b;font-weight:600;}
+.old{color:#a33;text-decoration:line-through;}
+.new{color:#1e7e34;}
+.empty{color:#999;padding:16px;text-align:center;font-size:13px;}
+.snaprow{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+.snaprow button{padding:5px 12px;}
+#snapinfo{color:#666;font-size:12.5px;}
+.wtabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 2px;}
+.wtab{border:1px solid #d5dbe1;background:#fff;color:#24292f;border-radius:999px;padding:5px 14px;font-size:12.5px;cursor:pointer;font-family:inherit;}
+.wtab.active{background:#18344b;border-color:#18344b;color:#fff;}
+.wtab .cnt{color:#888;font-size:11.5px;margin-left:4px;}
+.wtab.active .cnt{color:#cfe0ee;}
+.wpanel{display:none;}
+.wpanel.active{display:block;}
+td.route{text-align:center;vertical-align:middle;background:#f7f9fc;font-weight:600;}
+.note-line{color:#888;font-size:12px;margin:6px 0 12px;}
+h1.day{border-bottom:1px solid var(--line);padding-bottom:4px;}
+td.wrec{min-width:280px;max-width:520px;}
+.wline{display:flex;gap:6px;align-items:baseline;padding:1px 0;line-height:1.45;}
+.wline .wd{color:#1a5fb4;white-space:nowrap;font-variant-numeric:tabular-nums;flex-shrink:0;}
+.wline .wt{flex:1;}
+.wline .wr{color:#8a8f94;font-size:11.5px;white-space:nowrap;flex-shrink:0;}
+td.wempty{color:#bbb;text-align:center;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span><span class="status-dot"></span>db_xcl.意向客户总表</span>
+  <span>数据源：MySQL 172.16.9.94:33061</span>
+  <a href="/">数据编辑</a>
+  <a href="/log">修改流水</a>
+  <a href="/dashboard" class="active">看板</a>
+  <span class="spacer"></span>
+  <span>操作人</span>
+  <input type="text" id="operator" placeholder="你的姓名">
+  <button onclick="manualSnap('daily')">手动每日快照</button>
+  <button onclick="manualSnap('weekly')">手动每周快照</button>
+</div>
+
+<div class="board"><h2>① 汇总看板</h2><div class="sub" id="sum_sub"></div>
+  <div class="kpis" id="sum_kpis"></div>
+  <div class="cols">
+    <div class="chart"><h3>商机状态分布</h3><div id="c_status"></div></div>
+    <div class="chart"><h3>客户等级分布</h3><div id="c_level"></div></div>
+    <div class="chart"><h3>销售跟进人 TOP</h3><div id="c_sales"></div></div>
+    <div class="chart"><h3>客户培训阶段分布</h3><div id="c_stage"></div></div>
+  </div>
+</div>
+
+<div class="board"><h2>② 当天变化</h2><div class="sub" id="d_sub"></div>
+  <div id="d_body"></div>
+</div>
+
+<div class="board"><h2>③ 当周变化</h2><div class="sub" id="w_sub"></div>
+  <div id="w_body"><div class="empty">加载中…</div></div>
+</div>
+
+<div class="board"><h2>快照记录</h2><div class="sub">每日 23:30 自动快照，每周一 08:30 自动周快照</div>
+  <div id="snapinfo"></div>
+</div>
+
+<script>
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function bars(el,data){
+  if(!data.length){el.innerHTML='<div class="empty">无数据</div>';return;}
+  const max=Math.max(...data.map(d=>d.n));
+  el.innerHTML=data.map(d=>
+    `<div class="barrow"><span class="lbl" title="${esc(d.k)}">${esc(d.k)}</span>
+     <span class="bar" style="width:${Math.max(4,d.n/max*260)}px"></span>
+     <span class="n">${d.n}</span></div>`).join("");
+}
+function changeSection(el,data,title){
+  if(!data.total_ops){el.innerHTML='<div class="empty">该时间段没有变更记录</div>';return;}
+  const ops=Object.fromEntries(data.by_operation.map(r=>[r.operation,r.n]));
+  const kpis=`<div class="kpis">
+    <div class="kpi"><div class="v">${data.total_ops}</div><div class="k">${title}总变更次数</div></div>
+    <div class="kpi"><div class="v">${ops["新增"]||0}</div><div class="k">新增</div></div>
+    <div class="kpi"><div class="v">${ops["修改"]||0}</div><div class="k">修改</div></div>
+    <div class="kpi"><div class="v">${ops["删除"]||0}</div><div class="k">删除</div></div>
+    <div class="kpi"><div class="v">${data.by_customer.length}</div><div class="k">涉及客户数</div></div></div>`;
+  let html=kpis;
+  html+=`<div class="cols">
+    <div class="chart"><h3>变更最多的客户</h3><div id="${el.id}_c1"></div></div>
+    <div class="chart"><h3>变更最多的字段</h3><div id="${el.id}_c2"></div></div></div>`;
+  html+=`<h1 class="day">最近变更明细（最新 200 条）</h1><table><thead><tr>
+    <th>时间</th><th>客户</th><th>操作</th><th>字段</th><th>变更</th><th>操作人</th></tr></thead><tbody>`+
+    data.entries.map(r=>{
+      const old=esc(r.old_value),nw=esc(r.new_value);
+      let diff;
+      if(r.operation==="新增")diff=`<span class="new">${nw||"(空)"}</span>`;
+      else if(r.operation==="删除")diff=`<span class="old">${old||"(空)"}</span>`;
+      else diff=`<span class="old">${old===""?"(空)":old}</span> → <span class="new">${nw===""?"(空)":nw}</span>`;
+      return `<tr><td style="white-space:nowrap">${esc(r.changed_at)}</td><td>${esc(r.customer_name)}</td>
+        <td class="op-${esc(r.operation)}">${esc(r.operation)}</td><td>${esc(r.field_name)}</td>
+        <td>${diff}</td><td style="white-space:nowrap">${esc(r.operator)}</td></tr>`;
+    }).join("")+"</tbody></table>";
+  el.innerHTML=html;
+  bars(document.getElementById(el.id+"_c1"),data.by_customer.slice(0,12));
+  bars(document.getElementById(el.id+"_c2"),data.by_field.slice(0,12));
+}
+function wTable(head,rows,emptyText){
+  if(!rows.length)return `<div class="empty">${esc(emptyText)}</div>`;
+  return `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+function weekCell(list){
+  if(!list||!list.length)return `<td class="wempty">本周无记录</td>`;
+  return `<td class="wrec">`+list.map(x=>
+    `<div class="wline"><span class="wd">${esc(x.d)}</span><span class="wt">${esc(x.t)}</span>${
+      x.r?`<span class="wr">${esc(x.r)}</span>`:""}</div>`).join("")+`</td>`;
+}
+function renderWeeklyGroup(g){
+  const k=g.kpi,delta=k.new_total-k.old_total;
+  let h=`<div class="kpis">
+    <div class="kpi"><div class="v">${k.old_total} → ${k.new_total}</div><div class="k">客户数变化（净${delta>=0?"+":""}${delta}）</div></div>
+    <div class="kpi"><div class="v">${k.added}</div><div class="k">新增客户</div></div>
+    <div class="kpi"><div class="v">${k.removed}</div><div class="k">移除客户</div></div>
+    <div class="kpi"><div class="v">${k.status_changes}</div><div class="k">支持状态变化</div></div>
+    <div class="kpi"><div class="v">${k.new_fail}</div><div class="k">新增失败（05）</div></div>
+    <div class="kpi"><div class="v">${k.new_deal}</div><div class="k">新增成交阶段</div></div>
+    <div class="kpi"><div class="v">${k.sample_changes}</div><div class="k">寄样变化</div></div></div>`;
+  h+=`<h1 class="day">新增客户</h1>`+wTable(
+    ["客户名称","支持状态","寄样","销售","FAE","本周更新记录"],
+    g.added.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.stage)}</td><td>${esc(r.sample)}</td>
+      <td>${esc(r.sales)}</td><td>${esc(r.fae)}</td>${weekCell(r.wrecs)}</tr>`),"本期无新增客户。");
+  h+=`<h1 class="day">支持状态变化</h1>`+wTable(
+    ["状态变化","客户名称","寄样","转化失败原因","本周更新记录"],
+    g.status_changes.flatMap(sc=>sc.items.map((it,i)=>
+      `<tr>${i===0?`<td class="route" rowspan="${sc.items.length}">${esc(sc.path)}<br>${sc.n} 人</td>`:""}
+       <td>${esc(it.name)}</td><td>${esc(it.sample)}</td><td>${esc(it.fail||"")}</td>
+       ${weekCell(it.wrecs)}</tr>`)),
+    "本期无支持状态变化。");
+  h+=`<h1 class="day">新增转化失败</h1>`+wTable(
+    ["客户名称","上周支持状态","本周支持状态","失败原因"],
+    g.new_fails.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.stage_old)}</td>
+      <td>${esc(r.stage_new)}</td><td>${esc(r.fail)}</td></tr>`),"本期无新增转化失败。");
+  h+=`<h1 class="day">新增成交阶段</h1>`+wTable(
+    ["客户名称","上周支持状态","本周支持状态","最近记录日期"],
+    g.new_deals.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.stage_old)}</td>
+      <td>${esc(r.stage_new)}</td><td style="white-space:nowrap">${esc(r.ldate||"无日期")}</td></tr>`),
+    "本期无新增进入成交阶段。");
+  h+=`<h1 class="day">寄样状态变化</h1>`+wTable(
+    ["客户名称","上周寄样","本周寄样"],
+    g.sample_changes.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.old)}</td><td>${esc(r.new)}</td></tr>`),
+    "无寄样状态变化。");
+  h+=`<h1 class="day">移除客户</h1>`+wTable(
+    ["客户名称","上周支持状态","最近记录日期"],
+    g.removed.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.stage)}</td>
+      <td style="white-space:nowrap">${esc(r.ldate||"无日期")}</td></tr>`),"本期无移除客户。");
+  return h;
+}
+function renderWeekly(data){
+  const el=document.getElementById("w_body");
+  if(data.error){el.innerHTML=`<div class="empty">${esc(data.error)}</div>`;return;}
+  document.getElementById("w_sub").textContent=
+    `基准：${data.baseline_type==="weekly"?"周快照":"快照"} ${data.baseline_date} vs 当前数据 · 本周记录区间 ${data.week_range||"—"} · 生成时间 ${data.generated_at}`;
+  const notes=[];
+  if(data.reassigned)notes.push(`本期有 ${data.reassigned} 家客户调整了 FAE 归属，已计入新归属人名下`);
+  if(data.aliases&&data.aliases.length)notes.push(`名称写法合并 ${data.aliases.length} 对：`+data.aliases.map(a=>`${a.old} ↔ ${a.new}`).join("、"));
+  if(data.ignore_note)notes.push(data.ignore_note);
+  let h="";
+  if(notes.length)h+=`<div class="note-line">口径说明：${notes.map(esc).join("；")}。</div>`;
+  h+=`<div class="wtabs">`+data.faes.map((f,i)=>
+    `<button class="wtab${i===0?" active":""}" data-g="${esc(f)}">${esc(f)}<span class="cnt">${data.groups[f].kpi.new_total} 家</span></button>`).join("")+`</div>`;
+  h+=data.faes.map((f,i)=>
+    `<div class="wpanel${i===0?" active":""}" data-g="${esc(f)}">${renderWeeklyGroup(data.groups[f])}</div>`).join("");
+  el.innerHTML=h;
+  el.querySelectorAll(".wtab").forEach(b=>b.addEventListener("click",()=>{
+    el.querySelectorAll(".wtab").forEach(x=>x.classList.remove("active"));
+    el.querySelectorAll(".wpanel").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    const p=el.querySelector(`.wpanel[data-g="${b.dataset.g}"]`);if(p)p.classList.add("active");
+  }));
+}
+async function fetchJSON(url,tries=3){
+  for(let i=0;i<tries;i++){
+    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),15000);
+    try{
+      const r=await fetch(url,{signal:ac.signal});
+      clearTimeout(t);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return await r.json();
+    }catch(e){
+      clearTimeout(t);
+      if(i===tries-1)throw e;
+      await new Promise(res=>setTimeout(res,600*(i+1)));
+    }
+  }
+}
+function loadErr(el,text){
+  el.innerHTML=`<div class="empty">${esc(text)}&nbsp;<button onclick="load()">重试</button></div>`;
+}
+async function load(){
+  /* 各区块独立加载：一个接口失败不影响其他区块 */
+  fetchJSON("/api/stats").then(stats=>{
+    document.getElementById("sum_sub").textContent=
+      `数据来源：db_xcl.意向客户总表 · 生成时间 ${new Date().toLocaleString("zh-CN")}`;
+    document.getElementById("sum_kpis").innerHTML=`
+      <div class="kpi"><div class="v">${stats.total}</div><div class="k">意向客户总数</div></div>
+      <div class="kpi"><div class="v">${stats.sum_yangji}</div><div class="k">样机合计</div></div>
+      <div class="kpi"><div class="v">${stats.sum_shoudan}</div><div class="k">首单合计</div></div>
+      <div class="kpi"><div class="v">${stats.sum_fandan}</div><div class="k">返单合计</div></div>`;
+    bars(document.getElementById("c_status"),stats.by_status);
+    bars(document.getElementById("c_level"),stats.by_level);
+    bars(document.getElementById("c_sales"),stats.by_sales.slice(0,12));
+    bars(document.getElementById("c_stage"),stats.by_stage);
+  }).catch(()=>loadErr(document.getElementById("sum_kpis"),"汇总看板加载失败"));
+  fetchJSON("/api/stats/changes?range=today").then(day=>{
+    document.getElementById("d_sub").textContent=new Date().toLocaleDateString("zh-CN");
+    changeSection(document.getElementById("d_body"),day,"当天");
+  }).catch(()=>loadErr(document.getElementById("d_body"),"当天变化加载失败"));
+  fetchJSON("/api/weekly-change").then(wc=>{
+    renderWeekly(wc);
+  }).catch(()=>loadErr(document.getElementById("w_body"),"当周变化加载失败"));
+  fetchJSON("/api/snapshots").then(snaps=>{
+    const dl=snaps.filter(s=>s.snapshot_type==="daily").length,
+          wl=snaps.filter(s=>s.snapshot_type==="weekly").length;
+    document.getElementById("snapinfo").innerHTML=
+      `快照共 ${snaps.length} 份（每日 ${dl} 份 / 每周 ${wl} 份）。最新 5 份：`+
+      snaps.slice(0,5).map(s=>`${s.snapshot_type==="daily"?"日":"周"}快照 ${s.snapshot_date}（${s.n} 行）`).join("；");
+  }).catch(()=>loadErr(document.getElementById("snapinfo"),"快照记录加载失败"));
+}
+async function manualSnap(type){
+  if(!confirm(`确认立即生成${type==="daily"?"每日":"每周"}快照？`))return;
+  const r=await fetch("/api/snapshot",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({type})});
+  const j=await r.json();
+  alert(j.error?`失败：${j.error}`:`已生成：本次写入 ${j.inserted} 行（${j.date}）`);
+  load();
+}
+const opEl=document.getElementById("operator");
+opEl.value=localStorage.getItem("yxkh_operator")||"";
+opEl.addEventListener("change",e=>localStorage.setItem("yxkh_operator",e.target.value.trim()));
+load();
+</script>
+</body>
+</html>

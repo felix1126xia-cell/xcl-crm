@@ -1,0 +1,11 @@
+# 临时/调试文件不入库
+_*
+p_*.png
+*.pyc
+__pycache__/
+*.bak*
+*.log
+snapshot.log
+_match_report.json
+*.js.tmp
+_tmp*
