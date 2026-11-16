@@ -12,3 +12,6 @@ _tmp*
 timing_*.py
 tc_test.py
 patch_*.py
+remote_*.py
+remote_*.html
+shot*.png

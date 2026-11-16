@@ -816,12 +816,12 @@ def api_weekly_change():
         cur.execute(f"SELECT `id` AS customer_id,{col_sql} FROM `意向客户总表`")
         cur_rows = cur.fetchall()
 
-        # 本周（周一至今）全部跟进记录，按客户归集，供表格展示"本周更新记录"
+        # 基准快照以来全部跟进记录（与差异比对同一区间），按客户归集，供表格展示"本期跟进记录"
         cur.execute("""SELECT t.`客户名称` nm, f.follow_date d, f.content c, f.recorder r
                        FROM `customer_follow_log` f
                        JOIN `意向客户总表` t ON t.id = f.customer_id
                        WHERE f.follow_date BETWEEN %s AND %s
-                       ORDER BY f.follow_date DESC, f.id DESC""", (monday, today))
+                       ORDER BY f.follow_date DESC, f.id DESC""", (base, today))
         week_records = {}
         for r in cur.fetchall():
             lst = week_records.setdefault(wc_norm(r["nm"]), [])
@@ -833,7 +833,7 @@ def api_weekly_change():
     data = weekly_compute(base_rows, cur_rows, week_records)
     data["baseline_date"] = base.isoformat()
     data["baseline_type"] = used_type
-    data["week_range"] = f"{monday:%m-%d} ~ {today:%m-%d}"
+    data["week_range"] = f"{base:%m-%d} ~ {today:%m-%d}"
     return jsonify(data)
 
 

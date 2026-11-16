@@ -138,7 +138,7 @@ function wTable(head,rows,emptyText){
   return `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 function weekCell(list){
-  if(!list||!list.length)return `<td class="wempty">本周无记录</td>`;
+  if(!list||!list.length)return `<td class="wempty">本期无跟进记录</td>`;
   return `<td class="wrec">`+list.map(x=>
     `<div class="wline"><span class="wd">${esc(x.d)}</span><span class="wt">${esc(x.t)}</span>${
       x.r?`<span class="wr">${esc(x.r)}</span>`:""}</div>`).join("")+`</td>`;
@@ -154,11 +154,11 @@ function renderWeeklyGroup(g){
     <div class="kpi"><div class="v">${k.new_deal}</div><div class="k">新增成交阶段</div></div>
     <div class="kpi"><div class="v">${k.sample_changes}</div><div class="k">寄样变化</div></div></div>`;
   h+=`<h1 class="day">新增客户</h1>`+wTable(
-    ["客户名称","支持状态","寄样","销售","FAE","本周更新记录"],
+    ["客户名称","支持状态","寄样","销售","FAE","本期跟进记录"],
     g.added.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.stage)}</td><td>${esc(r.sample)}</td>
       <td>${esc(r.sales)}</td><td>${esc(r.fae)}</td>${weekCell(r.wrecs)}</tr>`),"本期无新增客户。");
   h+=`<h1 class="day">支持状态变化</h1>`+wTable(
-    ["状态变化","客户名称","寄样","转化失败原因","本周更新记录"],
+    ["状态变化","客户名称","寄样","转化失败原因","本期跟进记录"],
     g.status_changes.flatMap(sc=>sc.items.map((it,i)=>
       `<tr>${i===0?`<td class="route" rowspan="${sc.items.length}">${esc(sc.path)}<br>${sc.n} 人</td>`:""}
        <td>${esc(it.name)}</td><td>${esc(it.sample)}</td><td>${esc(it.fail||"")}</td>
@@ -187,7 +187,7 @@ function renderWeekly(data){
   const el=document.getElementById("w_body");
   if(data.error){el.innerHTML=`<div class="empty">${esc(data.error)}</div>`;return;}
   document.getElementById("w_sub").textContent=
-    `基准：${data.baseline_type==="weekly"?"周快照":"快照"} ${data.baseline_date} vs 当前数据 · 本周记录区间 ${data.week_range||"—"} · 生成时间 ${data.generated_at}`;
+    `基准：${data.baseline_type==="weekly"?"周快照":"快照"} ${data.baseline_date} vs 当前数据 · 跟进记录区间 ${data.week_range||"—"} · 生成时间 ${data.generated_at}`;
   const notes=[];
   if(data.reassigned)notes.push(`本期有 ${data.reassigned} 家客户调整了 FAE 归属，已计入新归属人名下`);
   if(data.aliases&&data.aliases.length)notes.push(`名称写法合并 ${data.aliases.length} 对：`+data.aliases.map(a=>`${a.old} ↔ ${a.new}`).join("、"));

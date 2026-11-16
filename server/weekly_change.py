@@ -119,8 +119,8 @@ def _cat(code):
 def compute(base_rows, cur_rows, week_records=None):
     """base_rows / cur_rows：字典列表（含意向客户总表各列）。返回可直接 jsonify 的 dict。
 
-    week_records：{规范客户名: [{"d","t","r"}, ...]}，本周（周一至今）的跟进记录，
-    按日期倒序；用于行内展示"本周全部更新记录"而非仅最近一条。
+    week_records：{规范客户名: [{"d","t","r"}, ...]}，基准快照以来的跟进记录，
+    按日期倒序；用于行内展示"本期全部跟进记录"而非仅最近一条，与差异比对同区间。
     """
     week_records = week_records or {}
     cur_cur = _best([_rec(r) for r in cur_rows])
