@@ -9,3 +9,6 @@ snapshot.log
 _match_report.json
 *.js.tmp
 _tmp*
+timing_*.py
+tc_test.py
+patch_*.py
