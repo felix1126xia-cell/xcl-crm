@@ -6,7 +6,7 @@
 <style>
   /* ── 设计体系：与数据编辑页共用同一套 token ── */
   :root{
-    --bg:#e9ecef; --surface:#fbfbfc; --line:#e7eaf0; --line-soft:#eef0f4;
+    --bg:#e3e6ea; --surface:#f3f4f6; --line:#dde1e7; --line-soft:#e9ebee;
     --text:#1f2937; --text-2:#475569; --text-3:#94a3b8;
     --accent:#2563eb; --accent-h:#1d4ed8; --ring:rgba(37,99,235,.15);
     --green:#059669; --red:#dc2626; --amber:#b45309;
@@ -21,7 +21,7 @@
   @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   /* 顶栏：白底毛玻璃 sticky（与数据编辑页一致） */
   .topbar{position:sticky;top:0;z-index:100;height:48px;display:flex;gap:12px;align-items:center;padding:0 18px;
-    background:rgba(250,250,251,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+    background:rgba(243,244,246,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
   .brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--text);font-size:14px;letter-spacing:.2px}
   .brand .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2563eb,#4f46e5);
     display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.35)}
@@ -52,7 +52,7 @@
   th{position:sticky;top:0;background:#fafbfc;color:#64748b;font-weight:600;font-size:12px;text-align:left;padding:10px 13px;white-space:nowrap;border-bottom:1px solid var(--line);z-index:2}
   td{border-bottom:1px solid var(--line-soft);padding:8px 13px;vertical-align:top;word-break:break-word}
   tbody tr{transition:background .12s}
-  tbody tr:hover td{background:#eef1f5}
+  tbody tr:hover td{background:#e8ecf0}
   tbody tr:last-child td{border-bottom:none}
   td.t{white-space:nowrap;color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
   td.cust{font-weight:600;color:var(--text)}

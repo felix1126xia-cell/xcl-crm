@@ -6,7 +6,7 @@
 <style>
   /* ── 设计体系：现代浅色管理界面（与流水/看板页共用同一套 token） ── */
   :root{
-    --bg:#e9ecef; --surface:#fbfbfc; --line:#e7eaf0; --line-soft:#eef0f4;
+    --bg:#e3e6ea; --surface:#f3f4f6; --line:#dde1e7; --line-soft:#e9ebee;
     --text:#1f2937; --text-2:#475569; --text-3:#94a3b8;
     --accent:#2563eb; --accent-h:#1d4ed8; --ring:rgba(37,99,235,.15);
     --green:#059669; --red:#dc2626; --amber:#b45309;
@@ -28,7 +28,7 @@
 
   /* ── 顶栏：白底毛玻璃 sticky ── */
   .topbar{position:sticky;top:0;z-index:100;height:48px;display:flex;gap:12px;align-items:center;padding:0 18px;
-    background:rgba(250,250,251,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+    background:rgba(243,244,246,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
   .brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--text);font-size:14px;letter-spacing:.2px}
   .brand .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2563eb,#4f46e5);
     display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.35)}
@@ -67,7 +67,7 @@
   .ms-val{flex:1;white-space:normal;line-height:1.35}
   .ms-cnt{color:var(--text-2);font-size:11.5px;background:#f1f4f8;border-radius:999px;padding:1px 9px;flex:none;font-variant-numeric:tabular-nums}
   button{padding:7px 15px;border:1px solid #d5dae2;background:var(--surface);border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;color:var(--text);transition:all .15s}
-  button:hover{border-color:#b9c6dc;background:#eef1f5}
+  button:hover{border-color:#b9c6dc;background:#e8ecf0}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(37,99,235,.3)}
   button.primary:hover{background:var(--accent-h);border-color:var(--accent-h);color:#fff}
   button.danger{color:var(--red)}
@@ -85,8 +85,8 @@
   td.name{min-width:210px;position:sticky;left:0;background:var(--surface);font-weight:600;z-index:1}
   thead th.name{position:sticky;left:0;z-index:3;background:#fafbfc}
   tbody tr{transition:background .12s}
-  tbody tr:hover td{background:#eef1f5}
-  tbody tr:hover td.name{background:#eef1f5}
+  tbody tr:hover td{background:#e8ecf0}
+  tbody tr:hover td.name{background:#e8ecf0}
   td.idcol{min-width:48px;color:var(--text-3);text-align:center;font-variant-numeric:tabular-nums;font-size:12px}
   td.edit:hover{cursor:default}
   td.editing{box-shadow:inset 0 0 0 2px var(--accent);background:var(--surface) !important}
@@ -95,7 +95,7 @@
   /* 行操作列 */
   th.actcol,td.actcol{position:sticky;right:0;background:var(--surface);text-align:center;white-space:nowrap;box-shadow:-6px 0 10px -6px rgba(16,24,40,.14);min-width:158px}
   thead th.actcol{background:#fafbfc;z-index:3}
-  tr:hover td.actcol{background:#eef1f5}
+  tr:hover td.actcol{background:#e8ecf0}
   button.mini{padding:4px 11px;font-size:12px;border-radius:7px;margin:0 2px;color:var(--text-2)}
   button.mini:hover{background:#eff6ff;border-color:#bfd6fe;color:var(--accent)}
   button.mini.cp:hover{background:#ecfdf5;border-color:#a7f3d0;color:var(--green)}
@@ -150,7 +150,7 @@
   #fmodalWrap.show{display:flex}
   .fmodal{width:780px;max-width:96vw}
   .fbody{padding:16px 22px 20px}
-  .fadd{display:grid;grid-template-columns:132px 110px 1fr auto;gap:8px;align-items:start;margin-bottom:14px;background:#eef1f5;padding:12px;border-radius:10px;border:1px solid var(--line-soft)}
+  .fadd{display:grid;grid-template-columns:132px 110px 1fr auto;gap:8px;align-items:start;margin-bottom:14px;background:#e8ecf0;padding:12px;border-radius:10px;border:1px solid var(--line-soft)}
   .fadd input,.fadd textarea{padding:7px 10px;border:1px solid #d5dae2;border-radius:8px;font-size:13px;font-family:inherit;outline:none;width:100%;transition:.15s}
   .fadd textarea{height:36px;min-height:36px;resize:vertical}
   .fadd input:focus,.fadd textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
