@@ -20,7 +20,6 @@ body{margin:0;font-family:var(--font);font-size:13.5px;line-height:1.55;backgrou
 ::-webkit-scrollbar-track{background:transparent}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
-@keyframes barIn{from{width:0 !important}}
 /* 顶栏：白底毛玻璃 sticky（三页统一） */
 .topbar{position:sticky;top:0;z-index:100;height:48px;display:flex;gap:12px;align-items:center;padding:0 18px;
   background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
@@ -58,7 +57,7 @@ body{margin:0;font-family:var(--font);font-size:13.5px;line-height:1.55;backgrou
 .barrow{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:12.5px}
 .barrow .lbl{width:158px;text-align:right;color:var(--text-2);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .barrow .track{flex:1;height:14px;background:#f1f4f8;border-radius:999px;overflow:hidden}
-.barrow .bar{height:100%;border-radius:999px;min-width:4px;background:var(--bc,linear-gradient(90deg,#60a5fa,#2563eb));animation:barIn .6s ease}
+.barrow .bar{height:100%;border-radius:999px;min-width:4px;background:var(--bc,linear-gradient(90deg,#60a5fa,#2563eb))}
 .barrow .n{color:var(--text-2);font-weight:600;min-width:30px;font-variant-numeric:tabular-nums}
 /* 明细表 */
 h1.day{font-size:13.5px;font-weight:700;margin:18px 0 8px;color:var(--text);border-bottom:1px solid var(--line-soft);padding-bottom:6px}
