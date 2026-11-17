@@ -6,7 +6,7 @@
 <style>
 /* ── 设计体系：与数据编辑/流水页共用同一套 token ── */
 :root{
-  --bg:#e3e6ea; --surface:#f3f4f6; --line:#dde1e7; --line-soft:#e9ebee;
+  --bg:#e7e6e2; --surface:#f6f5f2; --line:#dcdad4; --line-soft:#e8e7e2;
   --text:#1f2937; --text-2:#475569; --text-3:#94a3b8;
   --accent:#2563eb; --accent-h:#1d4ed8; --ring:rgba(37,99,235,.15);
   --green:#059669; --red:#dc2626; --amber:#b45309;
@@ -22,21 +22,21 @@ body{margin:0;font-family:var(--font);font-size:13.5px;line-height:1.55;backgrou
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 /* 顶栏：白底毛玻璃 sticky（三页统一） */
 .topbar{position:sticky;top:0;z-index:100;height:48px;display:flex;gap:12px;align-items:center;padding:0 18px;
-  background:rgba(243,244,246,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+  background:rgba(246,245,242,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--text);font-size:14px;letter-spacing:.2px}
 .brand .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2563eb,#4f46e5);
   display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.35)}
 .brand .db{color:var(--text-3);font-size:12px;font-weight:400;margin-left:2px}
 .topbar nav{display:flex;gap:4px;margin-left:6px}
 .topbar a{color:var(--text-2);text-decoration:none;padding:5px 16px;border-radius:999px;font-weight:500;transition:all .15s}
-.topbar a:hover{background:#e7ebf1;color:var(--text)}
+.topbar a:hover{background:#eae9e4;color:var(--text)}
 .topbar a.active{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(37,99,235,.3)}
 .topbar .spacer{flex:1}
 .topbar .opbox{display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:12.5px}
 .topbar input{padding:5px 11px;border-radius:8px;border:1px solid var(--line);width:104px;font-size:12.5px;outline:none;transition:.15s;background:var(--surface);color:var(--text)}
 .topbar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
 .topbar .act{padding:5px 13px;border:1px solid #d5dae2;background:var(--surface);border-radius:8px;font-size:12.5px;cursor:pointer;font-family:inherit;color:var(--text-2);transition:all .15s}
-.topbar .act:hover{border-color:#b9c6dc;color:var(--text);background:#e8ecf0}
+.topbar .act:hover{border-color:#b9c6dc;color:var(--text);background:#ebebe6}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);margin-right:2px}
 /* 看板区块 */
 .board{margin:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 22px;box-shadow:0 1px 3px rgba(16,24,40,.04);animation:fadeIn .3s ease}
@@ -66,7 +66,7 @@ table{border-collapse:separate;border-spacing:0;width:100%;margin-top:8px}
 th{background:#fafbfc;padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;font-weight:600;color:#64748b;white-space:nowrap;position:sticky;top:0;z-index:1}
 td{border-bottom:1px solid var(--line-soft);padding:7px 12px;font-size:12.5px;vertical-align:top;word-break:break-word}
 tbody tr{transition:background .12s}
-tbody tr:hover td{background:#e8ecf0}
+tbody tr:hover td{background:#ebebe6}
 tbody tr:last-child td{border-bottom:none}
 td.t{white-space:nowrap;color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
 td.cust{font-weight:600;color:var(--text)}
@@ -91,7 +91,7 @@ td.cust{font-weight:600;color:var(--text)}
 .wtab.active .cnt{color:#dbeafe}
 .wpanel{display:none}
 .wpanel.active{display:block;animation:fadeIn .25s ease}
-td.route{text-align:center;vertical-align:middle;background:#e8ecf0;font-weight:600;color:var(--text-2)}
+td.route{text-align:center;vertical-align:middle;background:#ebebe6;font-weight:600;color:var(--text-2)}
 .note-line{color:var(--text-3);font-size:12px;margin:6px 0 12px}
 td.wrec{min-width:280px;max-width:520px}
 .wline{display:flex;gap:7px;align-items:baseline;padding:2px 0;line-height:1.5}
