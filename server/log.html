@@ -4,61 +4,98 @@
 <meta charset="UTF-8">
 <title>修改流水</title>
 <style>
+  /* ── 设计体系：与数据编辑页共用同一套 token ── */
   :root{
-    --blue:#18344b; --accent:#2563eb; --line:#e5e7eb; --bg:#f6f7f9;
+    --bg:#f4f5f7; --surface:#fff; --line:#e7eaf0; --line-soft:#eef1f5;
+    --text:#111827; --text-2:#475569; --text-3:#94a3b8;
+    --accent:#2563eb; --accent-h:#1d4ed8; --ring:rgba(37,99,235,.15);
+    --green:#059669; --red:#dc2626; --amber:#b45309;
+    --shadow-2:0 12px 32px -8px rgba(16,24,40,.18);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:#1f2937;font-size:13px}
-  /* 顶栏（与数据编辑页一致） */
-  .topbar{background:var(--blue);color:#fff;padding:8px 16px;font-size:12px;display:flex;gap:18px;align-items:center}
-  .topbar a{color:#cfe0ee;text-decoration:none;padding:3px 10px;border-radius:4px}
-  .topbar a.active{background:#2d5f8a;color:#fff}
+  body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-track{background:transparent}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* 顶栏：白底毛玻璃 sticky（与数据编辑页一致） */
+  .topbar{position:sticky;top:0;z-index:100;height:48px;display:flex;gap:12px;align-items:center;padding:0 18px;
+    background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--text);font-size:14px;letter-spacing:.2px}
+  .brand .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2563eb,#4f46e5);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.35)}
+  .brand .db{color:var(--text-3);font-size:12px;font-weight:400;margin-left:2px}
+  .topbar nav{display:flex;gap:4px;margin-left:6px}
+  .topbar a{color:var(--text-2);text-decoration:none;padding:5px 16px;border-radius:999px;font-weight:500;transition:all .15s}
+  .topbar a:hover{background:#eef2f7;color:var(--text)}
+  .topbar a.active{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(37,99,235,.3)}
   .topbar .spacer{flex:1}
-  .topbar input{padding:3px 8px;border-radius:4px;border:none;width:100px}
-  .toolbar{background:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-  .toolbar input[type=text]{padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;outline:none;width:240px}
-  .toolbar input[type=text]:focus{border-color:var(--accent)}
-  button{padding:6px 14px;border:1px solid #d1d5db;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}
-  button:hover{border-color:var(--accent);color:var(--accent)}
-  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.on:hover{color:#fff;opacity:.9}
-  .count{color:#6b7280;margin-left:auto}
-  /* 表格（表头样式与数据编辑页一致） */
-  .wrap{padding:14px 16px}
-  table{border-collapse:separate;border-spacing:0;background:#fff;width:100%}
-  th{position:sticky;top:0;background:#eef4fb;color:#334155;font-weight:600;text-align:left;padding:9px 10px;font-size:13px;white-space:nowrap;border-right:1px solid var(--line);border-bottom:1px solid var(--line);z-index:2}
-  td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 10px;vertical-align:top;word-break:break-all}
-  .op-新增{color:#1e7e34;font-weight:600;}
-  .op-修改{color:#1a5fb4;font-weight:600;}
-  .op-删除{color:#c0392b;font-weight:600;}
-  .old{color:#a33;text-decoration:line-through;}
-  .new{color:#1e7e34;}
-  .empty{padding:40px;text-align:center;color:#9ca3af;}
-  .status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px}
+  .topbar .opbox{display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:12.5px}
+  .topbar input{padding:5px 11px;border-radius:8px;border:1px solid var(--line);width:104px;font-size:12.5px;outline:none;transition:.15s;background:#fff;color:var(--text)}
+  .topbar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+  #syncInfo{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-3)}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);margin-right:2px}
+  /* 工具栏 */
+  .toolbar{background:var(--surface);padding:10px 18px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .toolbar input[type=text]{padding:7px 12px;border:1px solid #d5dae2;border-radius:8px;font-size:13px;outline:none;width:280px;font-family:inherit;transition:.15s}
+  .toolbar input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+  .toolbar .seg{display:flex;background:#f1f4f8;border-radius:9px;padding:3px;gap:2px}
+  .toolbar .seg button{padding:5px 16px;border:none;background:transparent;border-radius:7px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--text-2);font-weight:500;transition:all .15s}
+  .toolbar .seg button:hover{color:var(--text)}
+  .toolbar .seg button.on{background:#fff;color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+  .count{color:var(--text-3);margin-left:auto;font-size:12.5px;font-variant-numeric:tabular-nums}
+  /* 表格卡片 */
+  .wrap{padding:14px 18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(16,24,40,.04)}
+  table{border-collapse:separate;border-spacing:0;background:var(--surface);width:100%}
+  th{position:sticky;top:0;background:#fafbfc;color:#64748b;font-weight:600;font-size:12px;text-align:left;padding:10px 13px;white-space:nowrap;border-bottom:1px solid var(--line);z-index:2}
+  td{border-bottom:1px solid var(--line-soft);padding:8px 13px;vertical-align:top;word-break:break-word}
+  tbody tr{transition:background .12s}
+  tbody tr:hover td{background:#f8fafc}
+  tbody tr:last-child td{border-bottom:none}
+  td.t{white-space:nowrap;color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
+  td.cust{font-weight:600;color:var(--text)}
+  td.fld{color:var(--text-2);white-space:nowrap;font-size:12.5px}
+  /* 操作类型徽章 */
+  .opchip{display:inline-block;padding:2px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+  .op-新增 .opchip,.opchip.g{background:#ecfdf5;color:#059669;border-color:#a7f3d0}
+  .op-修改 .opchip,.opchip.b{background:#eff6ff;color:#2563eb;border-color:#bfdbfe}
+  .op-删除 .opchip,.opchip.r{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+  .old{color:#b91c1c;background:#fef2f2;border-radius:5px;padding:1px 6px;text-decoration:line-through;max-width:420px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+  .new{color:#047857;background:#ecfdf5;border-radius:5px;padding:1px 6px;max-width:420px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+  .arrow{color:var(--text-3);margin:0 4px}
+  .empty{padding:44px;text-align:center;color:var(--text-3)}
+  .empty button{margin-left:10px}
+  /* 加载骨架屏 */
+  .skl{background:linear-gradient(90deg,#f1f4f8 25%,#e8edf3 37%,#f1f4f8 63%);background-size:400% 100%;animation:shimmer 1.2s infinite linear;border-radius:6px;height:14px;margin:5px 0}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 </style>
 </head>
 <body>
 <div class="topbar">
-  <span><span class="status-dot"></span>db_xcl.意向客户总表</span>
-  <span>数据源：MySQL 172.16.9.94:33061</span>
-  <a href="/">数据编辑</a>
-  <a href="/log" class="active">修改流水</a>
-  <a href="/dashboard">看板</a>
+  <span class="brand"><span class="logo">客</span>意向客户管理<span class="db">db_xcl · MySQL</span></span>
+  <nav>
+    <a href="/">数据编辑</a>
+    <a href="/log" class="active">修改流水</a>
+    <a href="/dashboard">看板</a>
+  </nav>
   <span class="spacer"></span>
-  <span>操作人</span>
-  <input type="text" id="operator" placeholder="你的姓名">
-  <span id="syncInfo">已连接</span>
+  <span class="opbox">操作人 <input type="text" id="operator" placeholder="你的姓名"></span>
+  <span id="syncInfo"><span class="status-dot"></span>已连接</span>
 </div>
 <div class="toolbar">
-  <button data-r="today" onclick="setRange('today')">今天</button>
-  <button data-r="week" onclick="setRange('week')">本周</button>
-  <button data-r="all" class="on" onclick="setRange('all')">全部</button>
-  <input id="search" type="text" placeholder="搜索客户/字段/操作人…" oninput="render()">
+  <div class="seg">
+    <button data-r="today" onclick="setRange('today')">今天</button>
+    <button data-r="week" onclick="setRange('week')">本周</button>
+    <button data-r="all" class="on" onclick="setRange('all')">全部</button>
+  </div>
+  <input id="search" type="text" placeholder="搜索客户 / 字段 / 操作人…" oninput="render()">
   <span class="count" id="count"></span>
 </div>
-<div class="wrap"><table><thead><tr>
+<div class="wrap"><div class="card"><table><thead><tr>
   <th>时间</th><th>客户</th><th>操作</th><th>字段</th><th>变更内容</th><th>操作人</th>
-</tr></thead><tbody id="tbody"></tbody></table></div>
+</tr></thead><tbody id="tbody"></tbody></table></div></div>
 <script>
 let ROWS=[],RANGE="all";
 const $=s=>document.querySelector(s);
@@ -79,6 +116,8 @@ async function fetchJSON(url,tries=3){
   }
 }
 async function load(){
+  document.getElementById("tbody").innerHTML=Array.from({length:10},()=>
+    `<tr><td><div class="skl" style="width:120px"></div></td><td><div class="skl" style="width:180px"></div></td><td><div class="skl" style="width:48px"></div></td><td><div class="skl" style="width:90px"></div></td><td><div class="skl" style="width:280px"></div></td><td><div class="skl" style="width:60px"></div></td></tr>`).join("");
   try{
     ROWS=await fetchJSON(`/api/log?range=${RANGE}&limit=2000`);
     render();
@@ -104,13 +143,13 @@ function render(){
     let diff;
     if(r.operation==="新增")diff=`<span class="new">${nw||"(空)"}</span>`;
     else if(r.operation==="删除")diff=`<span class="old">${old||"(空)"}</span>`;
-    else diff=`<span class="old">${old===""?"(空)":old}</span> → <span class="new">${nw===""?"(空)":nw}</span>`;
-    return `<tr><td style="white-space:nowrap">${esc(r.changed_at)}</td>
-      <td>${esc(r.customer_name)}</td>
-      <td class="op-${esc(r.operation)}">${esc(r.operation)}</td>
-      <td>${esc(r.field_name)}</td>
+    else diff=`<span class="old" title="${old}">${old===""?"(空)":old}</span><span class="arrow">→</span><span class="new" title="${nw}">${nw===""?"(空)":nw}</span>`;
+    return `<tr><td class="t">${esc(r.changed_at)}</td>
+      <td class="cust">${esc(r.customer_name)}</td>
+      <td class="op-${esc(r.operation)}"><span class="opchip">${esc(r.operation)}</span></td>
+      <td class="fld">${esc(r.field_name)}</td>
       <td>${diff}</td>
-      <td style="white-space:nowrap">${esc(r.operator)}</td></tr>`;
+      <td style="white-space:nowrap;color:var(--text-2)">${esc(r.operator)}</td></tr>`;
   }).join(""):`<tr><td colspan="6" class="empty">${RANGE==="today"?"今天还没有变更记录":RANGE==="week"?"本周还没有变更记录":"暂无变更记录"}</td></tr>`;
 }
 /* 操作人与数据编辑页共用同一个记忆 */
