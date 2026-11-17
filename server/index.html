@@ -93,10 +93,12 @@
   td .del{visibility:hidden;color:var(--red);cursor:pointer;font-weight:bold}
   tr:hover td .del{visibility:visible}
   /* 行操作列 */
-  th.actcol,td.actcol{position:sticky;right:0;background:var(--surface);text-align:center;white-space:nowrap;box-shadow:-6px 0 10px -6px rgba(16,24,40,.14);min-width:158px}
+  th.actcol,td.actcol{position:sticky;right:0;background:var(--surface);text-align:center;white-space:nowrap;box-shadow:-6px 0 10px -6px rgba(16,24,40,.14);min-width:250px}
   thead th.actcol{background:#fafbfc;z-index:3}
   tr:hover td.actcol{background:#ebebe6}
   button.mini{padding:4px 11px;font-size:12px;border-radius:7px;margin:0 2px;color:var(--text-2)}
+  button.mini.dep{color:#2563eb;border-color:#bfdbfe;font-weight:600}
+  button.mini.dep:hover{background:#eff6ff;border-color:#93c5fd}
   button.mini:hover{background:#eff6ff;border-color:#bfd6fe;color:var(--accent)}
   button.mini.cp:hover{background:#ecfdf5;border-color:#a7f3d0;color:var(--green)}
   button.mini.del-btn{color:var(--red)}
@@ -166,6 +168,38 @@
   .fitem input,.fitem textarea{width:100%;padding:5px 8px;border:1px solid #d5dae2;border-radius:7px;font-size:13px;font-family:inherit;outline:none}
   .fitem textarea{min-height:54px;resize:vertical}
   .fempty{padding:26px;text-align:center;color:var(--text-3);font-size:13px}
+  /* 部署信息 */
+  #dmodalWrap{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:130;overflow:auto;padding:40px 16px}
+  #dmodalWrap.show{display:flex}
+  .dmodal{width:820px;max-width:96vw}
+  .dbody{padding:16px 22px 20px}
+  .dadd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:start;margin-bottom:14px;background:#ebebe6;padding:12px;border-radius:10px;border:1px solid var(--line-soft)}
+  .dadd .full{grid-column:1 / -1}
+  .dadd input,.dadd select,.dadd textarea{padding:7px 10px;border:1px solid #d5dae2;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none;width:100%;transition:.15s;background:var(--surface);color:var(--text)}
+  .dadd textarea{height:34px;min-height:34px;resize:vertical}
+  .dadd input:focus,.dadd select:focus,.dadd textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+  .dlist{max-height:52vh;overflow:auto;border:1px solid var(--line-soft);border-radius:10px}
+  .ditem{padding:11px 14px;border-bottom:1px solid var(--line-soft);font-size:12.5px;transition:background .12s}
+  .ditem:hover{background:#fafcfe}
+  .ditem:last-child{border-bottom:none}
+  .ditem.edit{background:var(--surface)}
+  .dhead{display:flex;align-items:center;gap:10px}
+  .dhead .dd{color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  .dhead .durl{color:var(--accent);font-weight:600;word-break:break-all}
+  .dhead .dtag{display:inline-block;background:#eff6ff;color:#2563eb;border-radius:999px;padding:1px 9px;font-size:11px;line-height:17px;font-weight:600}
+  .dhead .dtag.vm{background:#f5f3ff;color:#7c3aed}
+  .dhead .dtag.ok{background:#ecfdf5;color:#059669}
+  .dhead .dtag.warn{background:#fffbeb;color:#b45309}
+  .dhead .fa{margin-left:auto;white-space:nowrap}
+  .dmeta{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:3px 16px;margin-top:6px;color:var(--text-2)}
+  .dmeta b{color:var(--text-3);font-weight:500;margin-right:4px}
+  .dcustom{margin-top:6px;background:#f8f7f4;border-left:3px solid #c9c5ba;border-radius:0 7px 7px 0;padding:7px 10px;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:var(--text)}
+  .ditem .dform{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .ditem .dform .full{grid-column:1 / -1}
+  .ditem .dform input,.ditem .dform select,.ditem .dform textarea{padding:7px 10px;border:1px solid #d5dae2;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none;width:100%;transition:.15s;background:var(--surface);color:var(--text)}
+  .ditem .dform textarea{height:34px;min-height:34px;resize:vertical}
+  .ditem .dform input:focus,.ditem .dform select:focus,.ditem .dform textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+  .ditem .dops{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
   /* 跟进悬停预览 */
   #fpv{position:fixed;display:none;z-index:80;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-2);width:470px;max-width:90vw;font-size:12px;animation:panelIn .15s ease}
   #fpv .fpv-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 13px;border-bottom:1px solid var(--line-soft);background:#fafbfc;border-radius:12px 12px 0 0;color:var(--text);font-weight:600}
@@ -256,6 +290,28 @@
         <button class="primary" onclick="addFollow()">添加</button>
       </div>
       <div class="flist" id="flist"></div>
+    </div>
+  </div>
+</div>
+<div id="dmodalWrap">
+  <div class="modal dmodal">
+    <div class="mhead"><span id="dtitle">部署信息</span><button class="x" onclick="closeDeploys()">✕</button></div>
+    <div class="dbody">
+      <div class="dadd">
+        <select id="ddMachine" title="物理/虚拟机">
+          <option value="">物理/虚拟机</option>
+          <option>物理机</option><option>虚拟机</option>
+        </select>
+        <input id="ddDate" type="date" title="部署完成时间">
+        <input id="ddUrl" placeholder="后台地址 http://IP:8781/" title="后台地址">
+        <input id="ddTest" placeholder="测试（如：登录OK）" title="测试">
+        <input id="ddOs1" placeholder="服务器1系统（如 WinServer 2019）" title="服务器1系统">
+        <input id="ddOs2" placeholder="服务器2系统（没有则留空）" title="服务器2系统">
+        <input id="ddRemark" placeholder="备注" title="备注">
+        <button class="primary" onclick="addDeploy()">添加</button>
+        <textarea id="ddCust" class="full" placeholder="定制内容（可多行，选填）" title="定制"></textarea>
+      </div>
+      <div class="dlist" id="dlist"></div>
     </div>
   </div>
 </div>
@@ -447,7 +503,7 @@ function render(){
       h+=`<td class="${cls}" data-col="${c}"><div class="clamp">${CHIP_COLS.has(c)?fmtCell(c,row[c]):esc(row[c])}</div></td>`;
     }
     h+=`<td class="sys">${esc(row.created_at||"")}</td><td class="sys">${esc(row.updated_at||"")}${filter.upd&&row.updated_at?` <span class="updays">(${updRel(row.updated_at)})</span>`:""}</td>`;
-    h+=`<td class="actcol"><button class="mini" onclick="editRow(${row.id})">修改</button><button class="mini cp" onclick="copyRow(${row.id})">复制</button><button class="mini del-btn" onclick="delRow(${row.id})">删除</button></td></tr>`;
+    h+=`<td class="actcol"><button class="mini" onclick="editRow(${row.id})">修改</button><button class="mini cp" onclick="copyRow(${row.id})">复制</button><button class="mini dep" onclick="openDeploys(${row.id})" title="私有化部署信息">部署${row.deploy_count?`·${row.deploy_count}`:""}</button><button class="mini del-btn" onclick="delRow(${row.id})">删除</button></td></tr>`;
   }
   tb.innerHTML=h||'<tr><td colspan="20" style="text-align:center;color:#9ca3af;padding:40px">没有符合条件的客户</td></tr>';
 }
@@ -731,6 +787,116 @@ async function delFollow(fidNum){
 }
 $("#fmodalWrap").addEventListener("mousedown",e=>{if(e.target.id==="fmodalWrap")closeFollows();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#fmodalWrap").classList.contains("show"))closeFollows();});
+
+/* ── 部署信息弹窗 ── */
+let curDeployCid=null;
+let DEPLOY_ROWS=[];
+function dtag(d){
+  if(d.machine_type==="物理机")return '<span class="dtag">物理机</span>';
+  if(d.machine_type==="虚拟机")return '<span class="dtag vm">虚拟机</span>';
+  return "";
+}
+function deployItemHtml(d){
+  const bits=[];
+  if(d.server1_os)bits.push(`<div><b>服务器1</b>${fesc(d.server1_os)}</div>`);
+  if(d.server2_os)bits.push(`<div><b>服务器2</b>${fesc(d.server2_os)}</div>`);
+  if(d.test_status)bits.push(`<div><b>测试</b>${fesc(d.test_status)}</div>`);
+  if(d.remark)bits.push(`<div><b>备注</b>${fesc(d.remark)}</div>`);
+  return `<div class="ditem" data-did="${d.id}">
+    <div class="dhead">
+      <span class="dd">${esc(d.deploy_date||"日期待补")}</span>${dtag(d)}
+      ${d.backend_url?`<span class="durl">${fesc(d.backend_url)}</span>`:'<span style="color:var(--text-3)">后台地址待补</span>'}
+      ${d.test_status&&/ok|通过/i.test(d.test_status)?'<span class="dtag ok">测试通过</span>':""}
+      <span class="fa"><button class="mini" onclick="editDeploy(${d.id})">编辑</button><button class="mini del-btn" onclick="delDeploy(${d.id})">删除</button></span>
+    </div>
+    ${bits.length?`<div class="dmeta">${bits.join("")}</div>`:""}
+    ${d.customization?`<div class="dcustom">定制：${fesc(d.customization)}</div>`:""}
+  </div>`;
+}
+function deployFormHtml(d){
+  const opt=(v,cur)=>`<option value="${fesc(v)}"${v===cur?" selected":""}>${v}</option>`;
+  return `<div class="dform">
+    <select class="dfMachine"><option value="">物理/虚拟机</option>${opt("物理机",d.machine_type)}${opt("虚拟机",d.machine_type)}</select>
+    <input class="dfDate" type="date" value="${esc(d.deploy_date||"")}">
+    <input class="dfUrl" value="${fesc(d.backend_url||"")}" placeholder="后台地址">
+    <input class="dfTest" value="${fesc(d.test_status||"")}" placeholder="测试">
+    <input class="dfOs1" value="${fesc(d.server1_os||"")}" placeholder="服务器1系统">
+    <input class="dfOs2" value="${fesc(d.server2_os||"")}" placeholder="服务器2系统">
+    <input class="dfRemark" value="${fesc(d.remark||"")}" placeholder="备注">
+    <textarea class="dfCust full" placeholder="定制内容（可多行）">${fesc(d.customization||"")}</textarea>
+  </div>
+  <div class="dops"><button class="mini" onclick="cancelDeploy(${d.id})">取消</button><button class="mini" onclick="saveDeploy(${d.id})">保存</button></div>`;
+}
+function readDeployForm(scope){
+  const q=s=>scope.querySelector(s);
+  return {machine_type:q(".dfMachine")?q(".dfMachine").value:q("#ddMachine").value,
+    deploy_date:q(".dfDate")?q(".dfDate").value:q("#ddDate").value,
+    backend_url:q(".dfUrl")?q(".dfUrl").value:q("#ddUrl").value,
+    test_status:q(".dfTest")?q(".dfTest").value:q("#ddTest").value,
+    server1_os:q(".dfOs1")?q(".dfOs1").value:q("#ddOs1").value,
+    server2_os:q(".dfOs2")?q(".dfOs2").value:q("#ddOs2").value,
+    remark:q(".dfRemark")?q(".dfRemark").value:q("#ddRemark").value,
+    customization:q(".dfCust")?q(".dfCust").value:q("#ddCust").value};
+}
+function openDeploys(cid){
+  curDeployCid=cid;
+  const row=ROWS.find(x=>x.id===cid)||{};
+  $("#dtitle").textContent="部署信息 · "+(row["客户名称"]||"");
+  $("#ddMachine").value="";$("#ddDate").value="";$("#ddUrl").value="";
+  $("#ddTest").value="";$("#ddOs1").value="";$("#ddOs2").value="";
+  $("#ddRemark").value="";$("#ddCust").value="";
+  $("#dmodalWrap").classList.add("show");
+  loadDeploys();
+}
+function closeDeploys(){$("#dmodalWrap").classList.remove("show");curDeployCid=null;}
+async function loadDeploys(){
+  if(!curDeployCid)return;
+  const r=await fetch(`/api/customers/${curDeployCid}/deploys`);
+  const d=await r.json();
+  const box=$("#dlist");
+  if(!r.ok){box.innerHTML=`<div class="fempty">加载失败：${fesc(d.error||"")}</div>`;return;}
+  if(!d.rows.length){box.innerHTML='<div class="fempty">暂无部署记录，在上面添加第一条</div>';DEPLOY_ROWS=[];return;}
+  DEPLOY_ROWS=d.rows;
+  box.innerHTML=d.rows.map(deployItemHtml).join("");
+}
+async function addDeploy(){
+  if(!curDeployCid)return;
+  const body=readDeployForm(document.querySelector("#dmodalWrap .dadd"));
+  const r=await opFetch(`/api/customers/${curDeployCid}/deploys`,{method:"POST",body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||"添加失败",true);return;}
+  ["#ddMachine","#ddDate","#ddUrl","#ddTest","#ddOs1","#ddOs2","#ddRemark","#ddCust"].forEach(s=>$(s).value="");
+  toast("已添加部署记录");
+  loadDeploys();loadRows();
+}
+function editDeploy(didNum){
+  const item=document.querySelector(`.ditem[data-did="${didNum}"]`);
+  if(!item||item.classList.contains("edit"))return;
+  const d=DEPLOY_ROWS.find(x=>x.id===didNum)||{};
+  item.classList.add("edit");
+  item.innerHTML=deployFormHtml(d);
+}
+function cancelDeploy(){loadDeploys();}
+async function saveDeploy(didNum){
+  const item=document.querySelector(`.ditem[data-did="${didNum}"]`);
+  if(!item)return;
+  const body=readDeployForm(item);
+  const r=await opFetch(`/api/deploys/${didNum}`,{method:"PATCH",body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||"保存失败",true);return;}
+  toast("已保存");
+  loadDeploys();loadRows();
+}
+async function delDeploy(didNum){
+  if(!confirm("确认删除这条部署记录？删除后不可恢复。"))return;
+  const r=await opFetch(`/api/deploys/${didNum}`,{method:"DELETE"});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||"删除失败",true);return;}
+  toast("已删除");
+  loadDeploys();loadRows();
+}
+$("#dmodalWrap").addEventListener("mousedown",e=>{if(e.target.id==="dmodalWrap")closeDeploys();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#dmodalWrap").classList.contains("show"))closeDeploys();});
 
 /* ── 客户使用情况悬停预览（按需加载 + 会话内缓存） ── */
 const followCache={};

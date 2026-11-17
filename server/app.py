@@ -354,7 +354,7 @@ def api_list():
     list_cols = [c for c in COL_NAMES if c != "客户使用情况"]
     list_sql = ",".join(f"`t`.`{c}`" for c in list_cols)
     sql = f"""SELECT `t`.`id`,{list_sql},`t`.`created_at`,`t`.`updated_at`,
-        `s`.`cnt`,`s`.`lfd`,`l`.`content`
+        `s`.`cnt`,`s`.`lfd`,`l`.`content`,`dp`.`cnt`
         FROM `意向客户总表` t
         LEFT JOIN (SELECT customer_id, COUNT(*) cnt, MAX(follow_date) lfd
                    FROM `customer_follow_log` GROUP BY customer_id) s
@@ -364,6 +364,9 @@ def api_list():
                                              ORDER BY follow_date DESC, id DESC) rn
                    FROM `customer_follow_log`) l
                ON `l`.`customer_id`=`t`.`id` AND `l`.`rn`=1
+        LEFT JOIN (SELECT customer_id, COUNT(*) cnt
+                   FROM `customer_deployments` GROUP BY customer_id) dp
+               ON `dp`.`customer_id`=`t`.`id`
         WHERE {where} ORDER BY {order}"""
     with db().cursor() as cur:
         cur.execute(sql, params)
@@ -379,6 +382,7 @@ def api_list():
             d["follow_count"] = r[n + 3] or 0
             d["last_follow_date"] = r[n + 4].strftime("%Y-%m-%d") if r[n + 4] else None
             d["last_follow"] = r[n + 5]
+            d["deploy_count"] = r[n + 6] or 0
             rows.append(d)
         # 分面计数：一次取回全量维度列，在应用层过滤计算（省 3 趟数据库往返）
         fcols = [col for _, col in FACETS]
@@ -694,6 +698,154 @@ def api_follow_stats():
                     "GROUP BY k ORDER BY n DESC", (days,))
         out["by_recorder"] = cur.fetchall()
     return jsonify(out)
+
+
+# ─────────────────── 私有化部署记录 ───────────────────
+DEPLOY_FIELDS = ["machine_type", "server1_os", "server2_os", "backend_url",
+                 "deploy_date", "test_status", "remark", "customization"]
+DEPLOY_LABELS = {"machine_type": "物理/虚拟机", "server1_os": "服务器1系统",
+                 "server2_os": "服务器2系统", "backend_url": "后台地址",
+                 "deploy_date": "部署完成时间", "test_status": "测试",
+                 "remark": "备注", "customization": "定制"}
+
+
+def deploy_to_dict(r):
+    return {"id": r[0], "customer_id": r[1], "machine_type": r[2],
+            "server1_os": r[3], "server2_os": r[4], "backend_url": r[5],
+            "deploy_date": r[6].strftime("%Y-%m-%d") if r[6] else None,
+            "test_status": r[7], "remark": r[8], "customization": r[9],
+            "created_at": r[10].strftime("%Y-%m-%d %H:%M") if r[10] else None,
+            "updated_at": r[11].strftime("%Y-%m-%d %H:%M") if r[11] else None}
+
+
+def parse_deploy_date(s):
+    """部署日期：支持 2026-01-31 / 2026/1/31 / 2026.1.31 / 2026年1月31日，空为 NULL"""
+    if s is None or not str(s).strip():
+        return None
+    t = str(s).strip()
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d", "%Y-%m", "%Y年%m月%d日"):
+        try:
+            return datetime.strptime(t, fmt).date()
+        except ValueError:
+            pass
+    raise ValueError(f"日期格式不对：{t}（示例 2026-01-31）")
+
+
+def _deploy_clean(data):
+    """提取并清洗部署字段，返回 (values dict, error or None)；'/' 和空白视为空"""
+    vals = {}
+    for f in DEPLOY_FIELDS:
+        if f not in data:
+            continue
+        v = data.get(f)
+        if v is None:
+            vals[f] = None
+            continue
+        s = str(v).strip()
+        if f == "deploy_date":
+            try:
+                vals[f] = parse_deploy_date(s)
+            except ValueError as e:
+                return None, str(e)
+        else:
+            vals[f] = None if s in ("", "/", "-") else s
+    return vals, None
+
+
+@app.get("/api/customers/<int:rid>/deploys")
+def api_deploy_list(rid):
+    with db().cursor() as cur:
+        cur.execute("SELECT `客户名称` FROM `意向客户总表` WHERE `id`=%s", (rid,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify({"error": f"未找到 id={rid} 的记录"}), 404
+        cur.execute("""SELECT id, customer_id, machine_type, server1_os, server2_os,
+                       backend_url, deploy_date, test_status, remark, customization,
+                       created_at, updated_at
+                       FROM `customer_deployments` WHERE customer_id=%s
+                       ORDER BY deploy_date DESC, id DESC""", (rid,))
+        rows = [deploy_to_dict(r) for r in cur.fetchall()]
+    return jsonify({"rows": rows, "count": len(rows), "customer": row[0]})
+
+
+@app.post("/api/customers/<int:rid>/deploys")
+def api_deploy_create(rid):
+    data = request.get_json(force=True) or {}
+    vals, err = _deploy_clean(data)
+    if err:
+        return jsonify({"error": err}), 400
+    who = operator()
+    with db().cursor() as cur:
+        cur.execute("SELECT `客户名称` FROM `意向客户总表` WHERE `id`=%s", (rid,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify({"error": f"未找到 id={rid} 的记录"}), 404
+        cur.execute("""INSERT INTO `customer_deployments`
+                       (customer_id, machine_type, server1_os, server2_os, backend_url,
+                        deploy_date, test_status, remark, customization)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    (rid, vals.get("machine_type"), vals.get("server1_os"),
+                     vals.get("server2_os"), vals.get("backend_url"),
+                     vals.get("deploy_date"), vals.get("test_status"),
+                     vals.get("remark"), vals.get("customization")))
+        did = cur.lastrowid
+        log_op(cur, rid, row[0], "新增", "部署信息", None,
+               vals.get("backend_url") or vals.get("deploy_date") or "", who,
+               note=f"部署记录 id={did}")
+    return jsonify({"ok": True, "id": did})
+
+
+@app.patch("/api/deploys/<int:did>")
+def api_deploy_update(did):
+    data = request.get_json(force=True) or {}
+    vals, err = _deploy_clean(data)
+    if err:
+        return jsonify({"error": err}), 400
+    if not vals:
+        return jsonify({"error": "没有要修改的字段"}), 400
+    who = operator()
+    with db().cursor() as cur:
+        cur.execute("""SELECT customer_id, {cols} FROM `customer_deployments` WHERE `id`=%s""".format(
+            cols=",".join(DEPLOY_FIELDS)), (did,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify({"error": f"未找到部署记录 id={did}"}), 404
+        cid = row[0]
+        old = dict(zip(DEPLOY_FIELDS, row[1:]))
+        old_d = old["deploy_date"]
+        sets = ",".join(f"`{f}`=%s" for f in DEPLOY_FIELDS)
+        cur.execute(f"UPDATE `customer_deployments` SET {sets}, updated_at=NOW() WHERE id=%s",
+                    [vals.get(f, old[f]) for f in DEPLOY_FIELDS] + [did])
+        new = {f: vals.get(f, old[f]) for f in DEPLOY_FIELDS}
+        cur.execute("SELECT `客户名称` FROM `意向客户总表` WHERE `id`=%s", (cid,))
+        name = cur.fetchone()[0]
+
+        def _fmt(v):
+            return v.strftime("%Y-%m-%d") if isinstance(v, datetime) else (v or "")
+
+        changed = [DEPLOY_LABELS[f] for f in DEPLOY_FIELDS
+                   if _fmt(old[f]) != _fmt(new[f])]
+        log_op(cur, cid, name, "修改", "部署信息",
+               old.get("backend_url") or "", new.get("backend_url") or "", who,
+               note=f"部署记录 id={did}，改动：{'、'.join(changed) or '无'}")
+    return jsonify({"ok": True})
+
+
+@app.delete("/api/deploys/<int:did>")
+def api_deploy_delete(did):
+    who = operator()
+    with db().cursor() as cur:
+        cur.execute("SELECT customer_id, backend_url, deploy_date FROM `customer_deployments` WHERE `id`=%s", (did,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify({"error": f"未找到部署记录 id={did}"}), 404
+        cid, url, d = row
+        cur.execute("DELETE FROM `customer_deployments` WHERE `id`=%s", (did,))
+        cur.execute("SELECT `客户名称` FROM `意向客户总表` WHERE `id`=%s", (cid,))
+        name = cur.fetchone()[0]
+        log_op(cur, cid, name, "删除", "部署信息", url or "", None, who,
+               note=f"部署记录 id={did}，部署日期 {d}")
+    return jsonify({"ok": True})
 
 
 @app.get("/api/export")
