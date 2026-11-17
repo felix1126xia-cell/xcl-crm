@@ -6,8 +6,8 @@
 <style>
   /* ── 设计体系：与数据编辑页共用同一套 token ── */
   :root{
-    --bg:#f4f5f7; --surface:#fff; --line:#e7eaf0; --line-soft:#eef1f5;
-    --text:#111827; --text-2:#475569; --text-3:#94a3b8;
+    --bg:#e9ecef; --surface:#fbfbfc; --line:#e7eaf0; --line-soft:#eef0f4;
+    --text:#1f2937; --text-2:#475569; --text-3:#94a3b8;
     --accent:#2563eb; --accent-h:#1d4ed8; --ring:rgba(37,99,235,.15);
     --green:#059669; --red:#dc2626; --amber:#b45309;
     --shadow-2:0 12px 32px -8px rgba(16,24,40,.18);
@@ -21,18 +21,18 @@
   @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   /* 顶栏：白底毛玻璃 sticky（与数据编辑页一致） */
   .topbar{position:sticky;top:0;z-index:100;height:48px;display:flex;gap:12px;align-items:center;padding:0 18px;
-    background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
+    background:rgba(250,250,251,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2)}
   .brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--text);font-size:14px;letter-spacing:.2px}
   .brand .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2563eb,#4f46e5);
     display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.35)}
   .brand .db{color:var(--text-3);font-size:12px;font-weight:400;margin-left:2px}
   .topbar nav{display:flex;gap:4px;margin-left:6px}
   .topbar a{color:var(--text-2);text-decoration:none;padding:5px 16px;border-radius:999px;font-weight:500;transition:all .15s}
-  .topbar a:hover{background:#eef2f7;color:var(--text)}
+  .topbar a:hover{background:#e7ebf1;color:var(--text)}
   .topbar a.active{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(37,99,235,.3)}
   .topbar .spacer{flex:1}
   .topbar .opbox{display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:12.5px}
-  .topbar input{padding:5px 11px;border-radius:8px;border:1px solid var(--line);width:104px;font-size:12.5px;outline:none;transition:.15s;background:#fff;color:var(--text)}
+  .topbar input{padding:5px 11px;border-radius:8px;border:1px solid var(--line);width:104px;font-size:12.5px;outline:none;transition:.15s;background:var(--surface);color:var(--text)}
   .topbar input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
   #syncInfo{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-3)}
   .status-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);margin-right:2px}
@@ -43,7 +43,7 @@
   .toolbar .seg{display:flex;background:#f1f4f8;border-radius:9px;padding:3px;gap:2px}
   .toolbar .seg button{padding:5px 16px;border:none;background:transparent;border-radius:7px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--text-2);font-weight:500;transition:all .15s}
   .toolbar .seg button:hover{color:var(--text)}
-  .toolbar .seg button.on{background:#fff;color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+  .toolbar .seg button.on{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.12)}
   .count{color:var(--text-3);margin-left:auto;font-size:12.5px;font-variant-numeric:tabular-nums}
   /* 表格卡片 */
   .wrap{padding:14px 18px}
@@ -52,7 +52,7 @@
   th{position:sticky;top:0;background:#fafbfc;color:#64748b;font-weight:600;font-size:12px;text-align:left;padding:10px 13px;white-space:nowrap;border-bottom:1px solid var(--line);z-index:2}
   td{border-bottom:1px solid var(--line-soft);padding:8px 13px;vertical-align:top;word-break:break-word}
   tbody tr{transition:background .12s}
-  tbody tr:hover td{background:#f8fafc}
+  tbody tr:hover td{background:#eef1f5}
   tbody tr:last-child td{border-bottom:none}
   td.t{white-space:nowrap;color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
   td.cust{font-weight:600;color:var(--text)}
