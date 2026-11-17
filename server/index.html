@@ -166,6 +166,8 @@
     <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('fae')">全选</a><a onclick="msClear('fae')">清空</a><a onclick="msInvert('fae')">反选</a></div><div class="ms-list"></div></div></div>
   <div class="ms" data-key="grade"><button class="ms-btn" type="button">客户等级：全部 ▾</button>
     <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('grade')">全选</a><a onclick="msClear('grade')">清空</a><a onclick="msInvert('grade')">反选</a></div><div class="ms-list"></div></div></div>
+  <div class="ms" data-key="machine"><button class="ms-btn" type="button">样机：全部 ▾</button>
+    <div class="ms-panel"><div class="ms-actions"><a onclick="msAll('machine')">全选</a><a onclick="msClear('machine')">清空</a><a onclick="msInvert('machine')">反选</a></div><div class="ms-list"></div></div></div>
   <div class="ms" data-key="upd"><button class="ms-btn" type="button">更新时间：全部 ▾</button>
     <div class="ms-panel"><div class="ms-actions"><a onclick="updClear()">清空</a></div><div class="ms-list" id="updList"></div></div></div>
   <button class="primary" onclick="addRow()">＋ 新增客户</button>
@@ -212,8 +214,8 @@
 <div id="toast"></div>
 
 <script>
-const FKEYS=[["status","商机状态"],["deploy","部署方式"],["stage","客户培训阶段"],["fae","FAE跟进人"],["grade","客户等级"]];
-let COLS=[], INT_COLS=[], OPTIONS={}, ROWS=[], filter={search:"",status:[],deploy:[],stage:[],fae:[],grade:[],upd:""};
+const FKEYS=[["status","商机状态"],["deploy","部署方式"],["stage","客户培训阶段"],["fae","FAE跟进人"],["grade","客户等级"],["machine","样机"]];
+let COLS=[], INT_COLS=[], OPTIONS={}, ROWS=[], filter={search:"",status:[],deploy:[],stage:[],fae:[],grade:[],machine:[],upd:""};
 /* ── 分页状态（每页数量记住在 localStorage） ── */
 const PSIZES=[10,20,50,100];
 let PAGE=1;
