@@ -275,27 +275,17 @@ FACETS = [
 # 客户等级筛选的特殊值：代表「未分级」（NULL 或空串），仅用于筛选/分面，不能写入
 GRADE_NONE = "__none__"
 
-# 样机为数量列，按区间分桶筛选：(标签, 下限, 上限)；下限 0 代表「无样机」（NULL/0），上限 None 代表不封顶
-MACHINE_BUCKETS = [
-    ("无样机", 0, 0),
-    ("1~9台", 1, 9),
-    ("10~49台", 10, 49),
-    ("50台及以上", 50, None),
-]
+# 样机为数量列，按真实数量逐值筛选：NULL/0 显示为「无样机」，其余按数值升序列出
+MACHINE_NONE = "无样机"
 
 
-def machine_bucket(v):
-    """样机数量 → 分桶标签；None/0 归入「无样机」"""
+def machine_label(v):
+    """样机数量 → 筛选值标签；None/0 归入「无样机」"""
     try:
         n = int(v) if v is not None else 0
     except (TypeError, ValueError):
         n = 0
-    if n <= 0:
-        return "无样机"
-    for label, lo, hi in MACHINE_BUCKETS:
-        if n >= lo and (hi is None or n <= hi):
-            return label
-    return "无样机"
+    return MACHINE_NONE if n <= 0 else str(n)
 
 
 def _cond(sel, search, skip=None):
@@ -311,23 +301,15 @@ def _cond(sel, search, skip=None):
         if not vs:
             continue
         if key == "machine":
-            conds = []
+            conds, nums = [], []
             for label in vs:
-                lo = hi = None
-                for lb, l, h in MACHINE_BUCKETS:
-                    if lb == label:
-                        lo, hi = l, h
-                        break
-                if lo is None:
-                    continue
-                if lo == 0:
+                if label == MACHINE_NONE:
                     conds.append("(`样机` IS NULL OR `样机`=0)")
-                elif hi is None:
-                    conds.append("`样机` >= %s")
-                    params.append(lo)
-                else:
-                    conds.append("`样机` BETWEEN %s AND %s")
-                    params.extend([lo, hi])
+                elif label.isdigit():
+                    nums.append(int(label))
+            if nums:
+                conds.append("`样机` IN (" + ",".join(["%s"] * len(nums)) + ")")
+                params.extend(nums)
             if conds:
                 where.append("(" + " OR ".join(conds) + ")")
         elif GRADE_NONE in vs:
@@ -415,7 +397,7 @@ def api_list():
                     continue
                 v = r[i]
                 if key == "machine":
-                    if machine_bucket(v) in vs:
+                    if machine_label(v) in vs:
                         continue
                 elif v in vs:
                     continue
@@ -437,11 +419,13 @@ def api_list():
             cnt = {}
             for r in allrows:
                 if match(r, skip=key):
-                    v = machine_bucket(r[idx]) if key == "machine" else r[idx]
+                    v = machine_label(r[idx]) if key == "machine" else r[idx]
                     cnt[v] = cnt.get(v, 0) + 1
             if key == "machine":
-                items = [{"value": lb, "count": cnt.get(lb, 0)}
-                         for lb, _, _ in MACHINE_BUCKETS]
+                # 无样机排最前，其余按数量升序
+                nums = sorted(int(k) for k in cnt if k != MACHINE_NONE)
+                items = [{"value": MACHINE_NONE, "count": cnt.get(MACHINE_NONE, 0)}]
+                items += [{"value": str(n), "count": cnt[str(n)]} for n in nums if cnt[str(n)]]
             else:
                 items = [{"value": o, "count": cnt.get(o, 0)} for o in OPTIONS[col]]
             if key == "grade":
