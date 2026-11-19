@@ -45,10 +45,10 @@ COLUMNS = [
     ("返单", True),
     ("潜在需求", False),
     ("客户培训阶段", False),
+    ("客户使用情况", False),
     ("转化失败原因", False),
     ("下一节点", False),
     ("节点时间", False),
-    ("客户使用情况", False),
 ]
 COL_NAMES = [c[0] for c in COLUMNS]
 INT_COLS = {c[0] for c in COLUMNS if c[1]}
