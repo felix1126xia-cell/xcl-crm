@@ -93,7 +93,9 @@
   td .del{visibility:hidden;color:var(--red);cursor:pointer;font-weight:bold}
   tr:hover td .del{visibility:visible}
   /* 行操作列 */
-  th.actcol,td.actcol{position:sticky;right:0;background:var(--surface);text-align:center;white-space:nowrap;box-shadow:-6px 0 10px -6px rgba(16,24,40,.14);min-width:250px}
+  th.actcol,td.actcol{position:sticky;right:0;background:var(--surface);text-align:center;white-space:nowrap;box-shadow:-6px 0 10px -6px rgba(16,24,40,.14);min-width:118px}
+  td.actcol .ops{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;padding:2px 4px}
+  td.actcol .ops .mini{width:100%;margin:0;padding:4px 6px}
   thead th.actcol{background:#fafbfc;z-index:3}
   tr:hover td.actcol{background:#ebebe6}
   button.mini{padding:4px 11px;font-size:12px;border-radius:7px;margin:0 2px;color:var(--text-2)}
@@ -503,7 +505,7 @@ function render(){
       h+=`<td class="${cls}" data-col="${c}"><div class="clamp">${CHIP_COLS.has(c)?fmtCell(c,row[c]):esc(row[c])}</div></td>`;
     }
     h+=`<td class="sys">${esc(row.created_at||"")}</td><td class="sys">${esc(row.updated_at||"")}${filter.upd&&row.updated_at?` <span class="updays">(${updRel(row.updated_at)})</span>`:""}</td>`;
-    h+=`<td class="actcol"><button class="mini" onclick="editRow(${row.id})">修改</button><button class="mini cp" onclick="copyRow(${row.id})">复制</button><button class="mini dep" onclick="openDeploys(${row.id})" title="私有化部署信息">部署${row.deploy_count?`·${row.deploy_count}`:""}</button><button class="mini del-btn" onclick="delRow(${row.id})">删除</button></td></tr>`;
+    h+=`<td class="actcol"><div class="ops"><button class="mini" onclick="editRow(${row.id})">修改</button><button class="mini cp" onclick="copyRow(${row.id})">复制</button><button class="mini dep" onclick="openDeploys(${row.id})" title="私有化部署信息">部署${row.deploy_count?`·${row.deploy_count}`:""}</button><button class="mini del-btn" onclick="delRow(${row.id})">删除</button></div></td></tr>`;
   }
   tb.innerHTML=h||'<tr><td colspan="20" style="text-align:center;color:#9ca3af;padding:40px">没有符合条件的客户</td></tr>';
 }
