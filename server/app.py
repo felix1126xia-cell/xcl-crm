@@ -204,7 +204,9 @@ def _return_conn(exc):
 
 
 def coerce(col, value):
-    """按列类型清洗前端传入的值；空串一律存 NULL"""
+    """按列类型清洗前端传入的值；空串 / None 一律存 NULL"""
+    if value is None:
+        return None
     if isinstance(value, str) and value.strip() == "":
         return None
     if col in INT_COLS:
