@@ -218,6 +218,15 @@ def coerce(col, value):
     return str(value).replace("\x0b", "\n").strip()
 
 
+FAIL_STAGE_PREFIX = "05"
+FAIL_REASON_COL = "转化失败原因"
+
+
+def is_fail_stage(v):
+    """客户培训阶段是否为「05. 样机试用结束（转化失败）」"""
+    return str(v or "").strip().startswith(FAIL_STAGE_PREFIX)
+
+
 def row_to_dict(row):
     d = {"id": row[0]}
     for i, c in enumerate(COL_NAMES):
@@ -471,11 +480,18 @@ def api_update(rid):
     if col in OPTIONS and value is not None and value not in OPTIONS[col]:
         return jsonify({"error": f"「{value}」不是「{col}」的有效选项"}), 400
     with db().cursor() as cur:
-        cur.execute(f"SELECT `id`,`客户名称`,`{col}` FROM `意向客户总表` WHERE `id`=%s", (rid,))
+        cur.execute(f"SELECT `id`,`客户名称`,`{col}`,`客户培训阶段`,`{FAIL_REASON_COL}` "
+                    f"FROM `意向客户总表` WHERE `id`=%s", (rid,))
         old_row = cur.fetchone()
         if not old_row:
             return jsonify({"error": f"未找到 id={rid} 的记录"}), 404
         old_value = old_row[2]
+        # 状态切到「样机转化失败」、或清空失败原因时，校验必填（不改这两列的历史数据不受影响）
+        if col in ("客户培训阶段", FAIL_REASON_COL):
+            new_stage = value if col == "客户培训阶段" else old_row[3]
+            new_reason = value if col == FAIL_REASON_COL else old_row[4]
+            if is_fail_stage(new_stage) and not str(new_reason or "").strip():
+                return jsonify({"error": "状态为「样机转化失败（05）」时，转化失败原因必填"}), 400
         if old_value == value:
             cur.execute(f"SELECT `id`,{COL_SQL} FROM `意向客户总表` WHERE `id`=%s", (rid,))
             return jsonify({"row": row_to_dict(cur.fetchone())})
@@ -508,6 +524,8 @@ def api_create():
                 return jsonify({"error": f"「{v}」不是「{col}」的有效选项"}), 400
             if v is not None:
                 vals[col] = v
+    if is_fail_stage(vals.get("客户培训阶段")) and not str(vals.get(FAIL_REASON_COL) or "").strip():
+        return jsonify({"error": "状态为「样机转化失败（05）」时，转化失败原因必填"}), 400
     with db().cursor() as cur:
         cur.execute("SELECT `id` FROM `意向客户总表` WHERE `客户名称`=%s", (name,))
         if cur.fetchone():

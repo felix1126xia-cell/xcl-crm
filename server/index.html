@@ -626,7 +626,8 @@ function openModal(mode="create",row=null){
   const err=document.createElement("div");err.className="merr";err.id="merr";b.appendChild(err);
   for(const c of COLS){
     if(c==="客户使用情况")continue; /* 已改为跟进记录管理，不进表单 */
-    if(mode!=="edit"&&HIDDEN_ON_CREATE.has(c))continue;
+    /* 新增/复制时"转化失败原因"默认隐藏，状态选到 05 时自动显示并要求填写 */
+    const hiddenOnCreate = mode!=="edit" && HIDDEN_ON_CREATE.has(c);
     const div=document.createElement("div");
     div.className="fld"+(TEXTAREA_COLS.has(c)?" full":"");
     const isOpt=!!OPTIONS[c],isInt=INT_COLS.has(c);
@@ -641,6 +642,7 @@ function openModal(mode="create",row=null){
       ctrl=`<input id="${fid(c)}" type="${isInt?"number":"text"}" placeholder="${ph}">`;
     }
     div.innerHTML=`<label>${req}${c}</label>`+ctrl;
+    if(hiddenOnCreate){div.style.display="none";div.dataset.hiddenCreate="1";}
     b.appendChild(div);
     // 回填：修改=全部字段；复制=除客户名称外全部
     if(row){
@@ -649,6 +651,22 @@ function openModal(mode="create",row=null){
       el.value = row[c]==null ? "" : row[c];
     }
   }
+  /* 客户培训阶段选到「05. 转化失败」时，转化失败原因必填 */
+  const stageSel=document.getElementById(fid("客户培训阶段"));
+  const reasonEl=document.getElementById(fid("转化失败原因"));
+  const reasonFld=reasonEl?reasonEl.closest(".fld"):null;
+  function syncFailReq(){
+    if(!stageSel||!reasonFld)return;
+    const need=String(stageSel.value||"").trim().startsWith("05");
+    reasonFld.style.display=(need||!reasonFld.dataset.hiddenCreate)?"":"none";
+    const lab=reasonFld.querySelector("label");
+    let star=lab.querySelector(".req");
+    if(need&&!star){
+      star=document.createElement("span");star.className="req";star.textContent="*";
+      lab.insertBefore(star,lab.firstChild);
+    }else if(!need&&star){star.remove();}
+  }
+  if(stageSel){stageSel.addEventListener("change",syncFailReq);syncFailReq();}
   $("#modalWrap").classList.add("show");
   const first=document.getElementById(fid("客户名称"));
   if(first){first.focus();if(mode==="copy")first.value="";}
@@ -664,6 +682,16 @@ function collect(){
     if(c==="客户名称"&&!v.trim()){errEl.textContent="客户名称不能为空";errEl.style.display="block";el.focus();return null;}
     if(OPTIONS[c]&&v!==""&&!OPTIONS[c].includes(v)){errEl.textContent=`「${c}」的值不在选项内：${v}`;errEl.style.display="block";return null;}
     data[c]=v;
+  }
+  /* 状态为「05. 样机转化失败」时，转化失败原因必填 */
+  const st=String(data["客户培训阶段"]||"").trim();
+  const rs=String(data["转化失败原因"]||"").trim();
+  if(st.startsWith("05")&&!rs){
+    errEl.textContent="状态为「样机转化失败（05）」时，转化失败原因必填";
+    errEl.style.display="block";
+    const el=document.getElementById(fid("转化失败原因"));
+    if(el){const fld=el.closest(".fld");if(fld)fld.style.display="";el.focus();}
+    return null;
   }
   return data;
 }
