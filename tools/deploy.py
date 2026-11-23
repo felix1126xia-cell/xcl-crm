@@ -79,9 +79,8 @@ def git_commit(message):
             return
         msg = message or f"deploy: {time.strftime('%Y-%m-%d %H:%M')} 部署更新 server/"
         subprocess.run(["git", "commit", "-m", msg], cwd=BASE, check=True)
-        # GitHub 需走 Clash 代理（直连被重置，系统代理变量可能指向别的端口）
-        p = subprocess.run(["git", "-c", "http.proxy=http://127.0.0.1:7890",
-                            "-c", "https.proxy=http://127.0.0.1:7890", "push"],
+        # GitHub 需走 Clash 代理（只设 http.proxy；https.proxy 反而会导致连接被重置）
+        p = subprocess.run(["git", "-c", "http.proxy=http://127.0.0.1:7890", "push"],
                            cwd=BASE, capture_output=True, text=True)
         if p.returncode == 0:
             print("[git] 已提交并推送到 GitHub")
