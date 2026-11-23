@@ -92,7 +92,9 @@ td.cust{font-weight:600;color:var(--text)}
 .wtab.active .cnt{color:#dbeafe}
 .wpanel{display:none}
 .wpanel.active{display:block;animation:fadeIn .25s ease}
-td.route{text-align:center;vertical-align:middle;background:#ebebe6;font-weight:600;color:var(--text-2)}
+td.route{text-align:center;vertical-align:middle;background:#f7f6f3;border-right:1px solid var(--line-soft);font-weight:600;color:var(--text)}
+tr.gstart td{border-top:2px solid rgba(60,60,67,.35)}
+tr.gstart td.route{background:#eeede9}
 .note-line{color:var(--text-3);font-size:12px;margin:6px 0 12px}
 td.wrec{min-width:280px;max-width:520px}
 .wline{display:flex;gap:7px;align-items:baseline;padding:2px 0;line-height:1.5}
@@ -212,7 +214,7 @@ function renderWeeklyGroup(g){
   h+=`<h1 class="day">支持状态变化</h1>`+wTable(
     ["状态变化","客户名称","寄样","转化失败原因","本期跟进记录"],
     g.status_changes.flatMap(sc=>sc.items.map((it,i)=>
-      `<tr>${i===0?`<td class="route" rowspan="${sc.items.length}">${esc(sc.path)}<br>${sc.n} 人</td>`:""}
+      `<tr class="${i===0?"gstart":""}">${i===0?`<td class="route" rowspan="${sc.items.length}">${esc(sc.path)}<br>${sc.n} 人</td>`:""}
        <td>${esc(it.name)}</td><td>${esc(it.sample)}</td><td>${esc(it.fail||"")}</td>
        ${weekCell(it.wrecs)}</tr>`)),
     "本期无支持状态变化。");
