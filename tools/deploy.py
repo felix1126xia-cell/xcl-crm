@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""部署脚本：上传 server/ 到 192.168.110.207，备份线上、重启、健康检查。
+"""部署脚本：上传 server/ 到 172.16.9.94（/opt/xcl-crm），备份线上、重启、健康检查。
 
 用法：
     python tools/deploy.py             # 部署 server/ 下全部文件
     python tools/deploy.py app.py      # 只部署指定文件
 
 部署成功后自动 git commit + push（若在 git 仓库内且有改动）。
+
+注：2026-11-23 起生产环境迁移至 172.16.9.94，192.168.110.207 已停用。
 """
 import os
 import subprocess
@@ -14,10 +16,11 @@ import time
 
 import paramiko
 
-HOST = "192.168.110.207"
-USER = "caihua2"
-PASSWORD = "M567%890"
-REMOTE_DIR = "/home/caihua2/xcl-crm"
+HOST = "172.16.9.94"
+USER = "opcrmuser"
+PASSWORD = "xchengtech"
+SUDO = f"echo {PASSWORD} | sudo -S -p '' "
+REMOTE_DIR = "/opt/xcl-crm"
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER_DIR = os.path.join(BASE, "server")
 
@@ -32,12 +35,10 @@ def deploy(files):
     c.connect(HOST, username=USER, password=PASSWORD, timeout=10)
     sftp = c.open_sftp()
 
-    targets = files or DEPLOY_FILES
+    targets = [f for f in (files or DEPLOY_FILES)
+               if os.path.isfile(os.path.join(SERVER_DIR, f))]
     for name in targets:
         local = os.path.join(SERVER_DIR, name)
-        if not os.path.isfile(local):
-            print(f"[跳过] 本地不存在 server/{name}")
-            continue
         # 备份线上当前版本
         c.exec_command(f"cd {REMOTE_DIR} && cp -a {name} {name}.bak-deploy{stamp} 2>/dev/null")
         sftp.put(local, f"{REMOTE_DIR}/{name}.new")
@@ -46,13 +47,13 @@ def deploy(files):
         d = o.read().decode()
         print(f"[上传] {name}  差异行: {len(d.splitlines())}")
     c.exec_command(f"cd {REMOTE_DIR} && " +
-                   " && ".join(f"mv {n}.new {n}" for n in targets
-                               if os.path.isfile(os.path.join(SERVER_DIR, n))))
+                   " && ".join(f"mv {n}.new {n}" for n in targets))
     time.sleep(1)
-    # 重启（systemd 自动拉起）
-    c.exec_command("pkill -f 'xcl-crm/app.py'")
-    print("[重启] pkill 已发送，等待 systemd 拉起…")
-    time.sleep(6)
+    # 重启（systemd）
+    i, o, e = c.exec_command(SUDO + "systemctl restart xcl-crm", timeout=30)
+    o.channel.recv_exit_status()
+    print("[重启] systemctl restart 已执行")
+    time.sleep(4)
     i, o, e = c.exec_command("systemctl is-active xcl-crm.service", timeout=10)
     status = o.read().decode().strip()
     print(f"[服务] xcl-crm.service: {status}")
