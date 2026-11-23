@@ -35,6 +35,7 @@ DB_CONF = dict(
 COLUMNS = [
     ("客户名称", False),
     ("客户等级", False),
+    ("潜在需求", False),
     ("部署方式", False),
     ("商机状态", False),
     ("销售跟进人", False),
@@ -43,7 +44,6 @@ COLUMNS = [
     ("样机", True),
     ("首单", True),
     ("返单", True),
-    ("潜在需求", False),
     ("客户培训阶段", False),
     ("客户使用情况", False),
     ("转化失败原因", False),
