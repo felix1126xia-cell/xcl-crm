@@ -214,9 +214,13 @@ def coerce(col, value):
             return None
         s = str(value).strip()
         try:
-            return int(float(s))
+            n = int(float(s))
         except ValueError:
             raise ValueError(f"列「{col}」需要数字，收到: {value!r}")
+        # 样机数量填 0 视为「无样机」，统一存 NULL
+        if col == "样机" and n == 0:
+            return None
+        return n
     return str(value).replace("\x0b", "\n").strip()
 
 

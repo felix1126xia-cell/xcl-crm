@@ -667,6 +667,13 @@ function openModal(mode="create",row=null){
     }else if(!need&&star){star.remove();}
   }
   if(stageSel){stageSel.addEventListener("change",syncFailReq);syncFailReq();}
+  /* 样机数量填 0 视为「无样机」，失焦后自动清空（后端同样按 NULL 存储） */
+  const machineEl=document.getElementById(fid("样机"));
+  if(machineEl){
+    const clearZero=()=>{if(String(machineEl.value).trim()==="0")machineEl.value="";};
+    machineEl.addEventListener("change",clearZero);
+    machineEl.addEventListener("blur",clearZero);
+  }
   $("#modalWrap").classList.add("show");
   const first=document.getElementById(fid("客户名称"));
   if(first){first.focus();if(mode==="copy")first.value="";}
