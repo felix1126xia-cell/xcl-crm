@@ -212,10 +212,10 @@ function renderWeeklyGroup(g){
     g.added.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.stage)}</td><td>${esc(r.sample)}</td>
       <td>${esc(r.sales)}</td><td>${esc(r.fae)}</td>${weekCell(r.wrecs)}</tr>`),"本期无新增客户。");
   h+=`<h1 class="day">支持状态变化</h1>`+wTable(
-    ["状态变化","客户名称","寄样","转化失败原因","本期跟进记录"],
+    ["状态变化","客户名称","FAE","寄样","转化失败原因","本期跟进记录"],
     g.status_changes.flatMap(sc=>sc.items.map((it,i)=>
       `<tr class="${i===0?"gstart":""}">${i===0?`<td class="route" rowspan="${sc.items.length}">${esc(sc.path)}<br>${sc.n} 人</td>`:""}
-       <td>${esc(it.name)}</td><td>${esc(it.sample)}</td><td>${esc(it.fail||"")}</td>
+       <td>${esc(it.name)}</td><td>${esc(it.fae||"")}</td><td>${esc(it.sample)}</td><td>${esc(it.fail||"")}</td>
        ${weekCell(it.wrecs)}</tr>`)),
     "本期无支持状态变化。");
   h+=`<h1 class="day">新增转化失败</h1>`+wTable(
