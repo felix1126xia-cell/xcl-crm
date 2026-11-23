@@ -71,6 +71,13 @@
   /* 加载骨架屏 */
   .skl{background:linear-gradient(90deg,#f1f4f8 25%,#e8edf3 37%,#f1f4f8 63%);background-size:400% 100%;animation:shimmer 1.2s infinite linear;border-radius:6px;height:14px;margin:5px 0}
   @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+  /* 分页 */
+  .pager{display:flex;gap:6px;align-items:center;justify-content:center;padding:14px 0 4px;font-size:13px;color:var(--text-2)}
+  .pager button{padding:5px 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:12.5px;cursor:pointer;font-family:inherit;color:var(--text-2);transition:all .15s}
+  .pager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .pager button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .pager button:disabled{opacity:.45;cursor:default}
+  .pager .info{margin:0 8px;color:var(--text-3);font-size:12.5px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -91,14 +98,16 @@
     <button data-r="week" onclick="setRange('week')">本周</button>
     <button data-r="all" class="on" onclick="setRange('all')">全部</button>
   </div>
-  <input id="search" type="text" placeholder="搜索客户 / 字段 / 操作人…" oninput="render()">
+  <input id="search" type="text" placeholder="搜索客户 / 字段 / 操作人…" oninput="PAGE=1;render()">
   <span class="count" id="count"></span>
 </div>
 <div class="wrap"><div class="card"><table><thead><tr>
   <th>时间</th><th>客户</th><th>操作</th><th>字段</th><th>变更内容</th><th>操作人</th>
-</tr></thead><tbody id="tbody"></tbody></table></div></div>
+</tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="pager" id="pager"></div></div>
 <script>
-let ROWS=[],RANGE="all";
+let ROWS=[],RANGE="all",PAGE=1;
+const PAGE_SIZE=50;
 const $=s=>document.querySelector(s);
 function esc(s){return (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function fetchJSON(url,tries=3){
@@ -130,16 +139,44 @@ async function load(){
   }
 }
 function setRange(r){
-  RANGE=r;
+  RANGE=r;PAGE=1;
   document.querySelectorAll(".toolbar button").forEach(b=>b.classList.toggle("on",b.dataset.r===r));
   load();
+}
+function goPage(p){
+  PAGE=p;
+  render();
+  document.querySelector(".card").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderPager(total){
+  const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+  if(PAGE>pages)PAGE=pages;
+  const pg=document.getElementById("pager");
+  if(pages<=1){pg.innerHTML="";return;}
+  let btns="";
+  const win=[];
+  for(let i=1;i<=pages;i++){
+    if(i===1||i===pages||Math.abs(i-PAGE)<=2)win.push(i);
+  }
+  let prev=-1;
+  for(const i of win){
+    if(prev!==-1&&i-prev>1)btns+=`<span class="info">…</span>`;
+    btns+=`<button class="${i===PAGE?"on":""}" onclick="goPage(${i})">${i}</button>`;
+    prev=i;
+  }
+  pg.innerHTML=`<button ${PAGE<=1?"disabled":""} onclick="goPage(${PAGE-1})">上一页</button>`
+    +btns
+    +`<button ${PAGE>=pages?"disabled":""} onclick="goPage(${PAGE+1})">下一页</button>`
+    +`<span class="info">第 ${PAGE} / ${pages} 页 · 共 ${total} 条</span>`;
 }
 function render(){
   const q=document.getElementById("search").value.trim().toLowerCase();
   const rows=ROWS.filter(r=>!q||[r.customer_name,r.field_name,r.operator,r.old_value,r.new_value]
     .some(v=>(v||"").toString().toLowerCase().includes(q)));
   document.getElementById("count").textContent=`共 ${rows.length} 条`;
-  document.getElementById("tbody").innerHTML=rows.length?rows.map(r=>{
+  renderPager(rows.length);
+  const start=(PAGE-1)*PAGE_SIZE,pageRows=rows.slice(start,start+PAGE_SIZE);
+  document.getElementById("tbody").innerHTML=pageRows.length?pageRows.map(r=>{
     const old=esc(r.old_value),nw=esc(r.new_value);
     let diff;
     if(r.operation==="新增")diff=`<span class="new">${nw||"(空)"}</span>`;
