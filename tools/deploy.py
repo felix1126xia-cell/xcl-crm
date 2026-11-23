@@ -22,7 +22,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER_DIR = os.path.join(BASE, "server")
 
 DEPLOY_FILES = ["app.py", "index.html", "log.html", "dashboard.html",
-                "weekly_change.py", "snapshot.py"]
+                "weekly_change.py", "snapshot.py", "sample_fail.py"]
 
 
 def deploy(files):

@@ -15,6 +15,7 @@ from flask import Flask, g, jsonify, request, send_file, send_from_directory
 
 from snapshot import take_snapshot, COLS as SNAPSHOT_COLS
 from weekly_change import compute as weekly_compute, norm_name as wc_norm
+import sample_fail
 
 DB_CONF = dict(
     host="172.16.9.94",
@@ -905,6 +906,17 @@ def api_stats():
                             FROM `意向客户总表` GROUP BY k ORDER BY n DESC LIMIT 20""")
             out[key] = cur.fetchall()
     return jsonify(out)
+
+
+@app.get("/api/sample-fail")
+def api_sample_fail():
+    """样机转化失败分析：寄样客户去向、失败原因归类、FAE/等级失败率、失败明细。"""
+    with db_dict().cursor() as cur:
+        cur.execute("""SELECT `id`,`客户名称`,`客户等级`,`商机状态`,`销售跟进人`,`FAE跟进人`,
+                              `寄样`,`样机`,`客户培训阶段`,`转化失败原因`,`客户使用情况`
+                       FROM `意向客户总表`""")
+        rows = cur.fetchall()
+    return jsonify(sample_fail.compute(rows))
 
 
 @app.get("/api/stats/changes")

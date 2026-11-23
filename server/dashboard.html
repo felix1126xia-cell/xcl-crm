@@ -105,6 +105,13 @@ td.wempty{color:var(--text-3);text-align:center}
 /* 加载骨架 */
 .skl{background:linear-gradient(90deg,#f1f4f8 25%,#e8edf3 37%,#f1f4f8 63%);background-size:400% 100%;animation:shimmer 1.2s infinite linear;border-radius:8px;height:64px;margin:6px 0}
 .skl.sm{height:14px;margin:6px 0}
+/* 样机失败分析 */
+.sf-scroll{max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.sf-scroll table{margin-top:0}
+.sf-scroll td.reason{max-width:520px;min-width:260px;color:var(--text-2)}
+.rate{display:inline-block;height:8px;border-radius:999px;background:linear-gradient(90deg,#fca5a5,#dc2626);min-width:3px;vertical-align:middle;margin-right:7px}
+.cat{display:inline-block;padding:1px 9px;border-radius:999px;background:#f1f4f8;color:var(--text-2);font-size:11.5px;white-space:nowrap;border:1px solid var(--line-soft)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -142,6 +149,10 @@ td.wempty{color:var(--text-3);text-align:center}
 
 <div class="board"><h2><span class="tick"></span>当周变化</h2><div class="sub" id="w_sub"></div>
   <div id="w_body"><div class="skl"></div><div class="skl"></div></div>
+</div>
+
+<div class="board"><h2><span class="tick"></span>样机转化失败分析</h2><div class="sub" id="sf_sub"></div>
+  <div id="sf_body"><div class="skl"></div><div class="skl"></div></div>
 </div>
 
 <div class="board"><h2><span class="tick"></span>快照记录</h2><div class="sub">每日 23:30 自动快照，每周一 08:30 自动周快照</div>
@@ -260,6 +271,44 @@ function renderWeekly(data){
     const p=el.querySelector(`.wpanel[data-g="${b.dataset.g}"]`);if(p)p.classList.add("active");
   }));
 }
+function rateTable(rows,label){
+  if(!rows.length)return `<div class="empty">无数据</div>`;
+  const max=Math.max(...rows.map(r=>r.rate))||1;
+  return `<table><thead><tr><th>${label}</th><th>寄样客户</th><th>转化失败</th><th>失败率</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${esc(r.fae||r.k)}</td><td class="num">${r.samples}</td><td class="num">${r.fails}</td>
+      <td class="num"><span class="rate" style="width:${Math.max(3,r.rate/max*72)}px"></span>${r.rate}%</td></tr>`).join("")+
+    `</tbody></table>`;
+}
+function renderSampleFail(d){
+  const el=document.getElementById("sf_body");
+  if(d.error){el.innerHTML=`<div class="empty">${esc(d.error)}</div>`;return;}
+  const oc=Object.fromEntries((d.outcomes||[]).map(o=>[o.k,o.n]));
+  document.getElementById("sf_sub").textContent=
+    `分母：寄样为「是」或样机数量>0 的客户，同一客户取最近一条使用记录 · 生成时间 ${new Date().toLocaleString("zh-CN")}`;
+  let h=`<div class="kpis">
+    <div class="kpi" style="--kc:#2563eb"><div class="v">${d.sample_total}</div><div class="k">寄样客户数</div></div>
+    <div class="kpi" style="--kc:#dc2626"><div class="v">${d.fail_total}</div><div class="k">转化失败（05）</div></div>
+    <div class="kpi" style="--kc:#dc2626"><div class="v">${d.fail_rate}%</div><div class="k">样机失败率</div></div>
+    <div class="kpi" style="--kc:#b45309"><div class="v">${oc["试用中"]||0}</div><div class="k">仍在试用</div></div>
+    <div class="kpi" style="--kc:#059669"><div class="v">${oc["已推进/成交"]||0}</div><div class="k">已推进/成交</div></div>
+    <div class="kpi" style="--kc:#64748b"><div class="v">${oc["需求关闭"]||0}</div><div class="k">需求关闭</div></div></div>`;
+  h+=`<div class="cols">
+    <div class="chart"><h3>寄样客户当前去向</h3><div id="sf_c1"></div></div>
+    <div class="chart"><h3>失败原因归类（${d.fail_total} 家）</h3><div id="sf_c2"></div></div></div>`;
+  h+=`<h1 class="day">按 FAE 的样机失败率</h1><div class="card">${rateTable(d.by_fae,"FAE")}</div>`;
+  h+=`<h1 class="day">按客户等级的样机失败率</h1><div class="card">${rateTable(d.by_grade,"客户等级")}</div>`;
+  h+=`<h1 class="day">失败客户明细（${d.fail_total} 家，按最近记录日期倒序）</h1>
+    <div class="sf-scroll"><table><thead><tr><th>客户名称</th><th>FAE</th><th>销售</th><th>等级</th><th>样机</th>
+      <th>原因归类</th><th>失败原因</th><th>最近记录</th></tr></thead><tbody>`+
+    d.details.map(r=>`<tr><td class="cust">${esc(r.name)}</td><td>${esc(r.fae)}</td><td>${esc(r.sales)}</td>
+      <td>${esc(r.grade)}</td><td class="num">${r.machine>0?r.machine+" 台":"—"}</td>
+      <td><span class="cat">${esc(r.cat)}</span></td><td class="reason">${esc(r.reason)}</td>
+      <td class="t">${esc(r.ldate||"—")}</td></tr>`).join("")+`</tbody></table></div>
+    <div class="note-line">口径：失败 = 客户培训阶段 05；原因按关键词归类，一条记录只计入一个类别；FAE/等级按当前归属统计。</div>`;
+  el.innerHTML=h;
+  bars(document.getElementById("sf_c1"),d.outcomes,"linear-gradient(90deg,#fbbf24,#d97706)");
+  bars(document.getElementById("sf_c2"),d.reason_cats,"linear-gradient(90deg,#fca5a5,#dc2626)");
+}
 async function fetchJSON(url,tries=3){
   for(let i=0;i<tries;i++){
     const ac=new AbortController();const t=setTimeout(()=>ac.abort(),15000);
@@ -300,6 +349,9 @@ async function load(){
   fetchJSON("/api/weekly-change").then(wc=>{
     renderWeekly(wc);
   }).catch(()=>loadErr(document.getElementById("w_body"),"当周变化加载失败"));
+  fetchJSON("/api/sample-fail").then(d=>{
+    renderSampleFail(d);
+  }).catch(()=>loadErr(document.getElementById("sf_body"),"样机失败分析加载失败"));
   fetchJSON("/api/snapshots").then(snaps=>{
     const dl=snaps.filter(s=>s.snapshot_type==="daily").length,
           wl=snaps.filter(s=>s.snapshot_type==="weekly").length;
