@@ -46,9 +46,9 @@
   .toolbar .seg button:hover{color:var(--text)}
   .toolbar .seg button.on{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.12)}
   .count{color:var(--text-3);margin-left:auto;font-size:12.5px;font-variant-numeric:tabular-nums}
-  /* 表格卡片 */
-  .wrap{padding:14px 18px}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(16,24,40,.04)}
+  /* 表格区：通栏无边框，与数据编辑页一致 */
+  .wrap{overflow:auto;max-height:calc(100vh - 140px);background:var(--surface);border-bottom:1px solid var(--line)}
+  .card{background:var(--surface);border:none;border-radius:0;overflow:visible;box-shadow:none}
   table{border-collapse:separate;border-spacing:0;background:var(--surface);width:100%}
   th{position:sticky;top:0;background:#fafbfc;color:#64748b;font-weight:600;font-size:12px;text-align:left;padding:10px 13px;white-space:nowrap;border-bottom:1px solid var(--line);z-index:2}
   td{border-bottom:1px solid var(--line-soft);padding:8px 13px;vertical-align:top;word-break:break-word}
