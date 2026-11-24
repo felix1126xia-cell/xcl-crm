@@ -873,6 +873,28 @@ def api_deploy_delete(did):
     return jsonify({"ok": True})
 
 
+# ─────────────────── 手动同步客户等级/潜在需求 ───────────────────
+_sync_lock = threading.Lock()
+
+
+@app.post("/api/sync-grade")
+def api_sync_grade():
+    """手动触发一次沟通记录库（db_dshuai）→ CRM 的客户等级/潜在需求同步"""
+    from sync_grade import run_sync
+    if not _sync_lock.acquire(blocking=False):
+        return jsonify({"error": "同步正在进行中，请稍后再试"}), 409
+    try:
+        r = run_sync(dry_run=False, operator_label=f"{operator()}（手动同步）")
+    except Exception as e:
+        app.logger.exception("手动同步客户等级失败")
+        return jsonify({"error": f"同步失败：{e}"}), 500
+    finally:
+        _sync_lock.release()
+    r["updated"] = r["updated"][:30]
+    r["unmatched"] = r["unmatched"][:20]
+    return jsonify({"ok": True, "report": r})
+
+
 @app.get("/api/export")
 def api_export():
     """把数据库当前数据导出为 xlsx（供存回桌面覆盖源表）"""

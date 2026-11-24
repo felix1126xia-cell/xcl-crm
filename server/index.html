@@ -258,6 +258,7 @@
     <div class="ms-panel"><div class="ms-actions"><a onclick="updClear()">清空</a></div><div class="ms-list" id="updList"></div></div></div>
   <button class="primary" onclick="addRow()">＋ 新增客户</button>
   <button onclick="location.href='/api/export'">导出 Excel</button>
+  <button onclick="syncGrade(this)" id="syncGradeBtn" title="从沟通记录库同步客户等级和需求数量">同步等级/需求</button>
   <span class="count" id="count"></span>
 </div>
 <div class="wrap">
@@ -832,6 +833,30 @@ async function delFollow(fidNum){
 }
 $("#fmodalWrap").addEventListener("mousedown",e=>{if(e.target.id==="fmodalWrap")closeFollows();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#fmodalWrap").classList.contains("show"))closeFollows();});
+
+/* ── 手动同步客户等级/潜在需求 ── */
+let syncingGrade=false;
+async function syncGrade(btn){
+  if(syncingGrade)return;
+  if(!confirm("从沟通记录库同步客户等级和需求数量？\n有变化的客户会写入修改流水（操作人记为当前操作人）。"))return;
+  syncingGrade=true;
+  btn.disabled=true;btn.textContent="同步中…";
+  try{
+    const r=await opFetch("/api/sync-grade",{method:"POST"});
+    const d=await r.json();
+    if(!r.ok){toast(d.error||"同步失败",true);return;}
+    const u=d.report.updated_count;
+    if(u>0){
+      const lines=d.report.updated.slice(0,8).map(x=>`${x.name}：等级 ${x.grade}，需求 ${x.demand}`);
+      const more=u>8?`\n…共 ${u} 家，其余见修改流水`:"";
+      alert(`同步完成：更新 ${u} 家客户\n\n${lines.join("\n")}${more}`);
+    }else{
+      toast(`同步完成：无变化（源表匹配 ${d.report.matched} 家）`);
+    }
+    loadRows();
+  }catch(e){toast("同步失败："+e,true);}
+  finally{syncingGrade=false;btn.disabled=false;btn.textContent="同步等级/需求";}
+}
 
 /* ── 部署信息弹窗 ── */
 let curDeployCid=null;

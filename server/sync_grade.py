@@ -30,7 +30,6 @@ DST_CONF = dict(host="172.16.9.94", port=33061, user="xiachengliang",
                 charset="utf8mb4", connect_timeout=5)
 
 GRADE_RANK = {"S": 4, "A": 3, "B": 2, "C": 1}
-DRY_RUN = "--dry-run" in sys.argv
 
 
 def norm(s):
@@ -122,7 +121,8 @@ def build_match(src, tgt_rows):
     return matched, unmatched
 
 
-def main():
+def run_sync(dry_run=False, operator_label="定时同步"):
+    """执行一次同步，返回报告 dict（不打印）。dry_run=True 只比对不写库。"""
     src = load_source()
     tgt = load_target()
     matched, unmatched = build_match(src, tgt)
@@ -156,7 +156,7 @@ def main():
         if cur_grade == new_grade and old_demand == new_demand:
             same += 1
             continue
-        if not DRY_RUN:
+        if not dry_run:
             cur.execute("UPDATE 意向客户总表 SET 客户等级=%s, 潜在需求=%s, "
                         "updated_at=updated_at WHERE id=%s",
                         (new_grade, new_demand, cid))
@@ -164,35 +164,51 @@ def main():
                 cur.execute("""INSERT INTO customer_change_log
                     (changed_at, customer_id, customer_name, operation, field_name,
                      old_value, new_value, operator, note)
-                    VALUES (NOW(), %s, %s, '修改', '客户等级', %s, %s, '定时同步', %s)""",
-                    (cid, cname, cur_grade, new_grade,
+                    VALUES (NOW(), %s, %s, '修改', '客户等级', %s, %s, %s, %s)""",
+                    (cid, cname, cur_grade, new_grade, operator_label,
                      f"来源 db_dshuai.沟通记录（{mtype}）"))
             if str(old_demand if old_demand is not None else "") != str(new_demand if new_demand is not None else ""):
                 cur.execute("""INSERT INTO customer_change_log
                     (changed_at, customer_id, customer_name, operation, field_name,
                      old_value, new_value, operator, note)
-                    VALUES (NOW(), %s, %s, '修改', '潜在需求', %s, %s, '定时同步', %s)""",
-                    (cid, cname, old_demand, new_demand,
+                    VALUES (NOW(), %s, %s, '修改', '潜在需求', %s, %s, %s, %s)""",
+                    (cid, cname, old_demand, new_demand, operator_label,
                      f"来源 db_dshuai.沟通记录（{mtype}）"))
         updated.append({"cid": cid, "name": cname, "match": mtype,
                         "grade": f"{cur_grade}→{new_grade}",
                         "demand": f"{old_demand}→{new_demand}"})
-    if not DRY_RUN:
+    if not dry_run:
         conn.commit()
     conn.close()
 
-    print(f"[同步报告] 源表公司 {len(src)} | 匹配 {len(matched)} "
-          f"(精确/别名 {sum(1 for v in matched.values() if not v[2].startswith('模糊'))} + "
-          f"模糊 {sum(1 for v in matched.values() if v[2].startswith('模糊'))})")
-    print(f"  有变化待更新: {len(updated)}   无变化: {same}   CRM无源数据保持不动: {no_src}")
+    return {
+        "src_count": len(src),
+        "matched": len(matched),
+        "exact_alias": sum(1 for v in matched.values() if not v[2].startswith("模糊")),
+        "fuzzy": sum(1 for v in matched.values() if v[2].startswith("模糊")),
+        "updated_count": len(updated),
+        "same": same,
+        "no_src": no_src,
+        "updated": updated,
+        "unmatched": unmatched,
+        "dry_run": dry_run,
+    }
+
+
+def main():
+    DRY_RUN = "--dry-run" in sys.argv
+    r = run_sync(dry_run=DRY_RUN)
+    print(f"[同步报告] 源表公司 {r['src_count']} | 匹配 {r['matched']} "
+          f"(精确/别名 {r['exact_alias']} + 模糊 {r['fuzzy']})")
+    print(f"  有变化待更新: {r['updated_count']}   无变化: {r['same']}   CRM无源数据保持不动: {r['no_src']}")
     if DRY_RUN:
         print("  *** DRY RUN，未写库 ***")
-    if updated:
+    if r["updated"]:
         print("  变更明细（前 30 条）:")
-        for u in updated[:30]:
+        for u in r["updated"][:30]:
             print(f"    {u['name']} [{u['match']}] 等级 {u['grade']} 需求 {u['demand']}")
-    if unmatched:
-        print(f"  源表未匹配 {len(unmatched)} 家: {unmatched[:20]}")
+    if r["unmatched"]:
+        print(f"  源表未匹配 {len(r['unmatched'])} 家: {r['unmatched'][:20]}")
 
 
 if __name__ == "__main__":
