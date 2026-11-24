@@ -727,20 +727,24 @@ def api_follow_stats():
 
 # ─────────────────── 私有化部署记录 ───────────────────
 DEPLOY_FIELDS = ["machine_type", "server1_os", "server2_os", "backend_url",
-                 "deploy_date", "test_status", "remark", "customization"]
+                 "deploy_date", "test_status", "remark", "remote_code",
+                 "verify_code", "customization"]
 DEPLOY_LABELS = {"machine_type": "物理/虚拟机", "server1_os": "服务器1系统",
                  "server2_os": "服务器2系统", "backend_url": "后台地址",
                  "deploy_date": "部署完成时间", "test_status": "测试",
-                 "remark": "备注", "customization": "定制"}
+                 "remark": "备注", "remote_code": "远程码",
+                 "verify_code": "验证码", "customization": "定制"}
 
 
 def deploy_to_dict(r):
-    return {"id": r[0], "customer_id": r[1], "machine_type": r[2],
-            "server1_os": r[3], "server2_os": r[4], "backend_url": r[5],
-            "deploy_date": r[6].strftime("%Y-%m-%d") if r[6] else None,
-            "test_status": r[7], "remark": r[8], "customization": r[9],
-            "created_at": r[10].strftime("%Y-%m-%d %H:%M") if r[10] else None,
-            "updated_at": r[11].strftime("%Y-%m-%d %H:%M") if r[11] else None}
+    """r 的列顺序 = id, customer_id, DEPLOY_FIELDS..., created_at, updated_at"""
+    d = {"id": r[0], "customer_id": r[1]}
+    for i, f in enumerate(DEPLOY_FIELDS):
+        v = r[2 + i]
+        d[f] = v.strftime("%Y-%m-%d") if f == "deploy_date" and v else v
+    d["created_at"] = r[-2].strftime("%Y-%m-%d %H:%M") if r[-2] else None
+    d["updated_at"] = r[-1].strftime("%Y-%m-%d %H:%M") if r[-1] else None
+    return d
 
 
 def parse_deploy_date(s):
@@ -784,11 +788,10 @@ def api_deploy_list(rid):
         row = cur.fetchone()
         if not row:
             return jsonify({"error": f"未找到 id={rid} 的记录"}), 404
-        cur.execute("""SELECT id, customer_id, machine_type, server1_os, server2_os,
-                       backend_url, deploy_date, test_status, remark, customization,
-                       created_at, updated_at
+        cur.execute("""SELECT id, customer_id, {cols}, created_at, updated_at
                        FROM `customer_deployments` WHERE customer_id=%s
-                       ORDER BY deploy_date DESC, id DESC""", (rid,))
+                       ORDER BY deploy_date DESC, id DESC""".format(
+            cols=",".join(f"`{f}`" for f in DEPLOY_FIELDS)), (rid,))
         rows = [deploy_to_dict(r) for r in cur.fetchall()]
     return jsonify({"rows": rows, "count": len(rows), "customer": row[0]})
 
@@ -805,14 +808,11 @@ def api_deploy_create(rid):
         row = cur.fetchone()
         if not row:
             return jsonify({"error": f"未找到 id={rid} 的记录"}), 404
-        cur.execute("""INSERT INTO `customer_deployments`
-                       (customer_id, machine_type, server1_os, server2_os, backend_url,
-                        deploy_date, test_status, remark, customization)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                    (rid, vals.get("machine_type"), vals.get("server1_os"),
-                     vals.get("server2_os"), vals.get("backend_url"),
-                     vals.get("deploy_date"), vals.get("test_status"),
-                     vals.get("remark"), vals.get("customization")))
+        cols = ",".join(f"`{f}`" for f in DEPLOY_FIELDS)
+        ph = ",".join(["%s"] * len(DEPLOY_FIELDS))
+        cur.execute(f"INSERT INTO `customer_deployments` "
+                    f"(customer_id, {cols}) VALUES (%s, {ph})",
+                    [rid] + [vals.get(f) for f in DEPLOY_FIELDS])
         did = cur.lastrowid
         log_op(cur, rid, row[0], "新增", "部署信息", None,
                vals.get("backend_url") or vals.get("deploy_date") or "", who,

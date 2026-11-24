@@ -308,6 +308,8 @@
         <input id="ddDate" type="date" title="部署完成时间">
         <input id="ddUrl" placeholder="后台地址 http://IP:8781/" title="后台地址">
         <input id="ddTest" placeholder="测试（如：登录OK）" title="测试">
+        <input id="ddRemote" placeholder="远程码" title="远程码">
+        <input id="ddVerify" placeholder="验证码" title="验证码">
         <input id="ddOs1" placeholder="服务器1系统（如 WinServer 2019）" title="服务器1系统">
         <input id="ddOs2" placeholder="服务器2系统（没有则留空）" title="服务器2系统">
         <input id="ddRemark" placeholder="备注" title="备注">
@@ -843,6 +845,8 @@ function deployItemHtml(d){
   const bits=[];
   if(d.server1_os)bits.push(`<div><b>服务器1</b>${fesc(d.server1_os)}</div>`);
   if(d.server2_os)bits.push(`<div><b>服务器2</b>${fesc(d.server2_os)}</div>`);
+  if(d.remote_code)bits.push(`<div><b>远程码</b>${fesc(d.remote_code)}</div>`);
+  if(d.verify_code)bits.push(`<div><b>验证码</b>${fesc(d.verify_code)}</div>`);
   if(d.test_status)bits.push(`<div><b>测试</b>${fesc(d.test_status)}</div>`);
   if(d.remark)bits.push(`<div><b>备注</b>${fesc(d.remark)}</div>`);
   return `<div class="ditem" data-did="${d.id}">
@@ -863,6 +867,8 @@ function deployFormHtml(d){
     <input class="dfDate" type="date" value="${esc(d.deploy_date||"")}">
     <input class="dfUrl" value="${fesc(d.backend_url||"")}" placeholder="后台地址">
     <input class="dfTest" value="${fesc(d.test_status||"")}" placeholder="测试">
+    <input class="dfRemote" value="${fesc(d.remote_code||"")}" placeholder="远程码">
+    <input class="dfVerify" value="${fesc(d.verify_code||"")}" placeholder="验证码">
     <input class="dfOs1" value="${fesc(d.server1_os||"")}" placeholder="服务器1系统">
     <input class="dfOs2" value="${fesc(d.server2_os||"")}" placeholder="服务器2系统">
     <input class="dfRemark" value="${fesc(d.remark||"")}" placeholder="备注">
@@ -876,6 +882,8 @@ function readDeployForm(scope){
     deploy_date:q(".dfDate")?q(".dfDate").value:q("#ddDate").value,
     backend_url:q(".dfUrl")?q(".dfUrl").value:q("#ddUrl").value,
     test_status:q(".dfTest")?q(".dfTest").value:q("#ddTest").value,
+    remote_code:q(".dfRemote")?q(".dfRemote").value:q("#ddRemote").value,
+    verify_code:q(".dfVerify")?q(".dfVerify").value:q("#ddVerify").value,
     server1_os:q(".dfOs1")?q(".dfOs1").value:q("#ddOs1").value,
     server2_os:q(".dfOs2")?q(".dfOs2").value:q("#ddOs2").value,
     remark:q(".dfRemark")?q(".dfRemark").value:q("#ddRemark").value,
@@ -886,7 +894,8 @@ function openDeploys(cid){
   const row=ROWS.find(x=>x.id===cid)||{};
   $("#dtitle").textContent="部署信息 · "+(row["客户名称"]||"");
   $("#ddMachine").value="";$("#ddDate").value="";$("#ddUrl").value="";
-  $("#ddTest").value="";$("#ddOs1").value="";$("#ddOs2").value="";
+  $("#ddTest").value="";$("#ddRemote").value="";$("#ddVerify").value="";
+  $("#ddOs1").value="";$("#ddOs2").value="";
   $("#ddRemark").value="";$("#ddCust").value="";
   $("#dmodalWrap").classList.add("show");
   loadDeploys();
@@ -908,7 +917,7 @@ async function addDeploy(){
   const r=await opFetch(`/api/customers/${curDeployCid}/deploys`,{method:"POST",body:JSON.stringify(body)});
   const d=await r.json();
   if(!r.ok){toast(d.error||"添加失败",true);return;}
-  ["#ddMachine","#ddDate","#ddUrl","#ddTest","#ddOs1","#ddOs2","#ddRemark","#ddCust"].forEach(s=>$(s).value="");
+  ["#ddMachine","#ddDate","#ddUrl","#ddTest","#ddRemote","#ddVerify","#ddOs1","#ddOs2","#ddRemark","#ddCust"].forEach(s=>$(s).value="");
   toast("已添加部署记录");
   loadDeploys();loadRows();
 }
