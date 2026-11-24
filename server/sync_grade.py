@@ -24,10 +24,12 @@ import pymysql
 
 SRC_CONF = dict(host="172.16.9.94", port=33061, user="dshuai",
                 password="dshuai_dba_1234", database="db_dshuai",
-                charset="utf8mb4", connect_timeout=5)
+                charset="utf8mb4", connect_timeout=5,
+                init_command="SET time_zone = '+08:00'")
 DST_CONF = dict(host="172.16.9.94", port=33061, user="xiachengliang",
                 password="xcl_dba_1234", database="db_xcl",
-                charset="utf8mb4", connect_timeout=5)
+                charset="utf8mb4", connect_timeout=5,
+                init_command="SET time_zone = '+08:00'")
 
 GRADE_RANK = {"S": 4, "A": 3, "B": 2, "C": 1}
 
