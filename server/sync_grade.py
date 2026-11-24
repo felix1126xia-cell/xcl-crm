@@ -8,7 +8,7 @@
 - 源表同一公司多行时：等级取最高（S>A>B>C），需求数量求和（沿用 2026-11 Excel 回填规则）
 - 匹配：全角/半角括号+空白归一后精确匹配；CRM 名称含换行别名时逐个别名匹配；
         再 difflib 模糊匹配（cutoff 0.85）
-- 只更新有变化的行，变更写入 customer_change_log（操作人=定时同步）
+- 只更新有变化的行，不写 customer_change_log（2026-11-24 起同步不进流水）
 - 源表有但 CRM 没有的公司：跳过并在报告里列出；CRM 有但源表没有的：保持不动
 
 用法：
@@ -123,8 +123,8 @@ def build_match(src, tgt_rows):
     return matched, unmatched
 
 
-def run_sync(dry_run=False, operator_label="定时同步"):
-    """执行一次同步，返回报告 dict（不打印）。dry_run=True 只比对不写库。"""
+def run_sync(dry_run=False):
+    """执行一次同步，返回报告 dict（不打印，不写操作流水）。dry_run=True 只比对不写库。"""
     src = load_source()
     tgt = load_target()
     matched, unmatched = build_match(src, tgt)
@@ -162,20 +162,6 @@ def run_sync(dry_run=False, operator_label="定时同步"):
             cur.execute("UPDATE 意向客户总表 SET 客户等级=%s, 潜在需求=%s, "
                         "updated_at=updated_at WHERE id=%s",
                         (new_grade, new_demand, cid))
-            if str(cur_grade or "") != str(new_grade or ""):
-                cur.execute("""INSERT INTO customer_change_log
-                    (changed_at, customer_id, customer_name, operation, field_name,
-                     old_value, new_value, operator, note)
-                    VALUES (NOW(), %s, %s, '修改', '客户等级', %s, %s, %s, %s)""",
-                    (cid, cname, cur_grade, new_grade, operator_label,
-                     f"来源 db_dshuai.沟通记录（{mtype}）"))
-            if str(old_demand if old_demand is not None else "") != str(new_demand if new_demand is not None else ""):
-                cur.execute("""INSERT INTO customer_change_log
-                    (changed_at, customer_id, customer_name, operation, field_name,
-                     old_value, new_value, operator, note)
-                    VALUES (NOW(), %s, %s, '修改', '潜在需求', %s, %s, %s, %s)""",
-                    (cid, cname, old_demand, new_demand, operator_label,
-                     f"来源 db_dshuai.沟通记录（{mtype}）"))
         updated.append({"cid": cid, "name": cname, "match": mtype,
                         "grade": f"{cur_grade}→{new_grade}",
                         "demand": f"{old_demand}→{new_demand}"})

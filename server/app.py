@@ -884,7 +884,7 @@ def api_sync_grade():
     if not _sync_lock.acquire(blocking=False):
         return jsonify({"error": "同步正在进行中，请稍后再试"}), 409
     try:
-        r = run_sync(dry_run=False, operator_label=f"{operator()}（手动同步）")
+        r = run_sync(dry_run=False)
     except Exception as e:
         app.logger.exception("手动同步客户等级失败")
         return jsonify({"error": f"同步失败：{e}"}), 500

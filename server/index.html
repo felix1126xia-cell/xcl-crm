@@ -838,7 +838,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#fmodalWrap").cl
 let syncingGrade=false;
 async function syncGrade(btn){
   if(syncingGrade)return;
-  if(!confirm("从沟通记录库同步客户等级和需求数量？\n有变化的客户会写入修改流水（操作人记为当前操作人）。"))return;
+  if(!confirm("从沟通记录库同步客户等级和需求数量？\n同步不写入修改流水。"))return;
   syncingGrade=true;
   btn.disabled=true;btn.textContent="同步中…";
   try{
