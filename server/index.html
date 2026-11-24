@@ -716,6 +716,11 @@ function submitModal(){
       if(a!==ov)changes.push({col:c,value:a});
     }
     if(!changes.length){toast("没有修改");closeModal();return;}
+    /* 状态切到 05 时后端要求原因必填：先提交「转化失败原因」再提交「客户培训阶段」 */
+    changes.sort((a,b)=>{
+      const w=c=>c==="转化失败原因"?0:c==="客户培训阶段"?1:2;
+      return w(a.col)-w(b.col);
+    });
     (async()=>{
       try{
         for(const ch of changes){
