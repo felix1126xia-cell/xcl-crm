@@ -6,6 +6,7 @@
 import io
 import os
 import queue
+import re
 import threading
 import time
 from datetime import datetime, timedelta
@@ -304,12 +305,29 @@ def machine_label(v):
     return MACHINE_NONE if n <= 0 else str(n)
 
 
+def name_pinyin(name):
+    """客户名称 → "全拼 首字母"（小写、仅字母数字），供拼音搜索；非汉字字符保留"""
+    if not name:
+        return None
+    s = str(name)
+    try:
+        from pypinyin import lazy_pinyin, Style
+        full = "".join(lazy_pinyin(s, style=Style.NORMAL))
+        abbr = "".join(lazy_pinyin(s, style=Style.FIRST_LETTER))
+    except Exception:
+        return None
+    full = re.sub(r"[^a-z0-9]", "", full.lower())
+    abbr = re.sub(r"[^a-z0-9]", "", abbr.lower())
+    return f"{full} {abbr}".strip() or None
+
+
 def _cond(sel, search, skip=None):
     """拼 WHERE 片段；skip 指定跳过的维度（用于分面计数：算某维度时不受自身筛选影响）"""
     where, params = ["1=1"], []
     if search:
-        where.append("`客户名称` LIKE %s")
-        params.append(f"%{search}%")
+        # 客户名称 / 全拼 / 首字母，任一命中即可
+        where.append("(`客户名称` LIKE %s OR `名称拼音` LIKE %s OR `名称拼音` LIKE %s)")
+        params.extend([f"%{search}%", f"%{search.lower()}%", f"%{search.lower()}%"])
     for key, col in FACETS:
         if key == skip:
             continue
@@ -502,8 +520,13 @@ def api_update(rid):
             cur.execute(f"SELECT `id`,{COL_SQL} FROM `意向客户总表` WHERE `id`=%s", (rid,))
             return jsonify({"row": row_to_dict(cur.fetchone())})
         try:
-            cur.execute(f"UPDATE `意向客户总表` SET `{col}`=%s, `updated_at`=NOW() WHERE `id`=%s",
-                        (value, rid))
+            if col == "客户名称":
+                cur.execute(f"UPDATE `意向客户总表` SET `{col}`=%s, `名称拼音`=%s, "
+                            f"`updated_at`=NOW() WHERE `id`=%s",
+                            (value, name_pinyin(value), rid))
+            else:
+                cur.execute(f"UPDATE `意向客户总表` SET `{col}`=%s, `updated_at`=NOW() WHERE `id`=%s",
+                            (value, rid))
         except pymysql.err.IntegrityError:
             return jsonify({"error": f"「{value}」已存在，请换一个名称"}), 400
         log_op(cur, rid, old_row[1], "修改", col, old_value, value, operator())
@@ -536,8 +559,8 @@ def api_create():
         cur.execute("SELECT `id` FROM `意向客户总表` WHERE `客户名称`=%s", (name,))
         if cur.fetchone():
             return jsonify({"error": f"客户「{name}」已存在"}), 400
-        cols = ["客户名称"] + list(vals.keys())
-        params = [name] + list(vals.values())
+        cols = ["客户名称", "名称拼音"] + list(vals.keys())
+        params = [name, name_pinyin(name)] + list(vals.values())
         collist = ",".join(f"`{c}`" for c in cols) + ",`created_at`,`updated_at`"
         ph = ",".join(["%s"] * len(cols)) + ",NOW(),NOW()"
         cur.execute(f"INSERT INTO `意向客户总表` ({collist}) VALUES ({ph})", params)
