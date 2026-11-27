@@ -1041,13 +1041,16 @@ def api_snapshot():
 def api_weekly_change():
     """最近一期快照 vs 当前主表，按《意向客户周报》12 条口径计算周变化。
 
-    基准选择：本周一（含当天）之前最近的周快照 → 无则本周一（含当天）之前最近的任意快照
-              → 仍无则最早的可用快照。周一早上 8:30 的周快照正好是本周期初基准。
+    基准选择：周一取上周一及之前最近的周快照（当天周快照尚未覆盖完整一周）；
+              周二~周日取本周一（含当天）最近的周快照；无周快照则回退任意类型快照；
+              仍无则取最早的可用快照。
     """
     import datetime as _dt
 
     today = _dt.date.today()
     monday = today - _dt.timedelta(days=today.weekday())
+    # 周一：本周刚开局，沿用上周一快照；周二~周日：用本周一快照
+    base_limit = monday - _dt.timedelta(days=7) if today.weekday() == 0 else monday
     with db_dict().cursor() as cur:
         cur.execute("SHOW COLUMNS FROM `意向客户总表`")
         live_cols = {r["Field"] for r in cur.fetchall()}
@@ -1057,14 +1060,14 @@ def api_weekly_change():
         col_sql = ",".join(f"`{c}`" for c in common)
 
         cur.execute("""SELECT MAX(snapshot_date) d FROM `意向客户总表_快照`
-                       WHERE snapshot_type='weekly' AND snapshot_date <= %s""", (monday,))
+                       WHERE snapshot_type='weekly' AND snapshot_date <= %s""", (base_limit,))
         base, used_type = cur.fetchone()["d"], "weekly"
         if not base:
-            # 回退：取本周一（含）之前最近的一份任意类型快照，须同时取回其真实类型
+            # 回退：取截止日之前最近的一份任意类型快照，须同时取回其真实类型
             cur.execute("""SELECT snapshot_type t, snapshot_date d FROM `意向客户总表_快照`
                            WHERE snapshot_date <= %s
                            ORDER BY snapshot_date DESC, (snapshot_type='weekly') DESC LIMIT 1""",
-                        (monday,))
+                        (base_limit,))
             r = cur.fetchone()
             if r:
                 base, used_type = r["d"], r["t"]
