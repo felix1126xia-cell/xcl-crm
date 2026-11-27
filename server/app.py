@@ -1041,8 +1041,8 @@ def api_snapshot():
 def api_weekly_change():
     """最近一期快照 vs 当前主表，按《意向客户周报》12 条口径计算周变化。
 
-    基准选择：本周一之前最近的周快照 → 无则本周一之前最近的任意快照
-              → 仍无则最早的可用快照。
+    基准选择：本周一（含当天）之前最近的周快照 → 无则本周一（含当天）之前最近的任意快照
+              → 仍无则最早的可用快照。周一早上 8:30 的周快照正好是本周期初基准。
     """
     import datetime as _dt
 
@@ -1057,12 +1057,12 @@ def api_weekly_change():
         col_sql = ",".join(f"`{c}`" for c in common)
 
         cur.execute("""SELECT MAX(snapshot_date) d FROM `意向客户总表_快照`
-                       WHERE snapshot_type='weekly' AND snapshot_date < %s""", (monday,))
+                       WHERE snapshot_type='weekly' AND snapshot_date <= %s""", (monday,))
         base, used_type = cur.fetchone()["d"], "weekly"
         if not base:
-            # 回退：取本周一之前最近的一份任意类型快照，须同时取回其真实类型
+            # 回退：取本周一（含）之前最近的一份任意类型快照，须同时取回其真实类型
             cur.execute("""SELECT snapshot_type t, snapshot_date d FROM `意向客户总表_快照`
-                           WHERE snapshot_date < %s
+                           WHERE snapshot_date <= %s
                            ORDER BY snapshot_date DESC, (snapshot_type='weekly') DESC LIMIT 1""",
                         (monday,))
             r = cur.fetchone()
