@@ -719,9 +719,11 @@ function submitModal(){
       if(a!==ov)changes.push({col:c,value:a});
     }
     if(!changes.length){toast("没有修改");closeModal();return;}
-    /* 状态切到 05 时后端要求原因必填：先提交「转化失败原因」再提交「客户培训阶段」 */
+    /* 逐列 PATCH 提交顺序（后端「05 必须有原因」校验依赖此顺序）：
+       进入 05 → 先提交原因、再提交状态；离开 05 → 先提交状态、再清空原因。 */
+    const toFail=String(data["客户培训阶段"]||"").trim().startsWith("05");
     changes.sort((a,b)=>{
-      const w=c=>c==="转化失败原因"?0:c==="客户培训阶段"?1:2;
+      const w=c=>c==="客户培训阶段"?(toFail?1:0):c==="转化失败原因"?(toFail?0:2):1;
       return w(a.col)-w(b.col);
     });
     (async()=>{
